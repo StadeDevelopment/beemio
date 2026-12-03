@@ -391,6 +391,7 @@ val downloadAndroidTorBinaries by tasks.registering {
                     }
                     val torBin = sequenceOf(
                         extractDir.resolve("tor/tor"),
+                        extractDir.resolve("tor/libTor.so"),
                         extractDir.resolve("tor/libtor.so"),
                         extractDir.resolve("tor")
                     ).firstOrNull { it.isFile }
