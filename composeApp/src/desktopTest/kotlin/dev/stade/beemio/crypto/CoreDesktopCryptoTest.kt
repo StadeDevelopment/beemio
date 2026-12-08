@@ -34,7 +34,13 @@ class CoreDesktopCryptoTest {
     }
 
     @Test
-    fun coreHashReportsAnOversizedInput() {
-        assertFailsWith<SdkException> { platformCrypto().hash(ByteArray(1024 * 1024 + 1)) }
+    fun coreHashStreamsInputBeyondTheSingleCallLimit() {
+        val input = ByteArray(3 * 1024 * 1024 + 17) { (it * 31 + 7).toByte() }
+        assertContentEquals(JvmCrypto().hash(input), platformCrypto().hash(input))
+    }
+
+    @Test
+    fun coreStreamingHashRejectsAnOversizedSingleChunk() {
+        assertFailsWith<SdkException> { dev.stade.core.blake2b256(ByteArray(1024 * 1024 + 1)) }
     }
 }
