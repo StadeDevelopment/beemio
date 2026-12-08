@@ -32,8 +32,15 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-extensions.extraProperties["desktopCoreRevision"] = "cbef23b66cffd237204a9dfe5c5ece8247411084"
+val stadeCoreRevision = "333e08b3f2904b1dd3a96d0d30efdf5afe3289b0"
+extensions.extraProperties["desktopCoreRevision"] = stadeCoreRevision
 apply(from = stadeCoreSdkDir.get().parentFile.resolve("tools/stage-kotlin-desktop.gradle.kts"))
+
+val beemioCoreSmoke = providers.gradleProperty("beemioCoreSmoke").orNull == "true"
+extensions.extraProperties["androidCoreRevision"] = stadeCoreRevision
+extensions.extraProperties["androidCoreAbis"] =
+    if (beemioCoreSmoke) "arm64-v8a,x86_64" else "arm64-v8a,x86_64,armeabi-v7a,x86"
+apply(from = stadeCoreSdkDir.get().parentFile.resolve("tools/stage-kotlin-android.gradle.kts"))
 
 dependencyLocking {
     lockAllConfigurations()
@@ -79,6 +86,7 @@ kotlin {
             }
         }
         val jvmCommonMain by getting {
+            kotlin.srcDir(stadeCoreSdkDir.map { it.resolve("generated/kotlin") })
             dependencies {
                 implementation(libs.bouncycastle)
                 implementation(libs.ktor.client.core)
@@ -88,6 +96,7 @@ kotlin {
         }
         val androidMain by getting {
             dependencies {
+                implementation("net.java.dev.jna:jna:5.18.1@aar")
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.core.ktx)
                 implementation(libs.androidx.biometric)
@@ -100,7 +109,6 @@ kotlin {
             }
         }
         val desktopMain by getting {
-            kotlin.srcDir(stadeCoreSdkDir.map { it.resolve("generated/kotlin") })
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
@@ -134,6 +142,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.stade.beemio"
+        if (beemioCoreSmoke) ndk.abiFilters += listOf("arm64-v8a", "x86_64")
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
@@ -173,6 +182,7 @@ android {
             }
         }
         debug {
+            if (beemioCoreSmoke) applicationIdSuffix = ".coresmoke"
             isMinifyEnabled = false
         }
     }
@@ -188,7 +198,9 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         jniLibs.useLegacyPackaging = true
+        jniLibs.keepDebugSymbols += "**/libstade_core_ffi.so"
     }
+    sourceSets["main"].jniLibs.srcDir(tasks.named("stageAndroidStadeCore"))
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("torAndroid/jniLibs"))
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("torAndroid/assets"))
 }
@@ -480,4 +492,9 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
             throw GradleException("CI release builds need BEEMIO_KEYSTORE_FILE; refusing to ship a debug-signed APK")
         }
     }
+}
+
+
+androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) {
+    if (beemioCoreSmoke) it.enable = false
 }

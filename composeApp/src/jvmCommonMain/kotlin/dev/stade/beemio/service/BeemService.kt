@@ -293,7 +293,14 @@ class BeemService(
 
     private fun persist() {
         val id = identity ?: return
-        vault.writeState(LocalState.encode(LocalSnapshot(id, label, synchronized(peers) { peers.toList() }, onionKey, ring.state)))
+        vault.withIdentityWrappingKey { wrapping ->
+            val encoded = LocalState.encode(LocalSnapshot(id, label, synchronized(peers) { peers.toList() }, onionKey, ring.state), wrapping)
+            try {
+                vault.writeState(encoded)
+            } finally {
+                encoded.zero()
+            }
+        }
     }
 
     override fun completeOnboarding(label: String, pin: String) {
@@ -302,7 +309,7 @@ class BeemService(
         scope.launch {
             lock.withLock {
                 vault.setup(pin)
-                val fresh = Identity.generate(crypto, pq)
+                val fresh = OpaqueLocalIdentity.generate()
                 identity = fresh
                 this@BeemService.label = label.trim().take(32).ifEmpty { defaultDeviceLabel }
                 ring.start(fresh.public, null, this@BeemService.label, platform, null, now())
@@ -381,7 +388,17 @@ class BeemService(
     private suspend fun handleUnlock(result: UnlockResult) {
         when (result) {
             UnlockResult.Success -> {
-                val restored = runCatching { vault.readState()?.let(LocalState::decode) }
+                val restored = runCatching {
+                    vault.withIdentityWrappingKey { wrapping ->
+                        vault.readState()?.let { encoded ->
+                            try {
+                                LocalState.decode(encoded, wrapping)
+                            } finally {
+                                encoded.zero()
+                            }
+                        }
+                    }
+                }
                 val snapshot = restored.getOrNull()
                 if (restored.isFailure) {
                     vault.lock()
@@ -394,13 +411,19 @@ class BeemService(
                     synchronized(peers) { peers.clear(); peers += snapshot.peers }
                     if (snapshot.onionKey != null) onionKey = snapshot.onionKey
                 } else {
-                    identity = Identity.generate(crypto, pq)
+                    identity = OpaqueLocalIdentity.generate()
                     label = defaultDeviceLabel
                 }
                 val me = identity!!
                 ring.start(me.public, snapshot?.ring, label, platform, onionKey(), now())
                 refreshRingPeers()
-                persist()
+                if (runCatching { persist() }.isFailure) {
+                    me.wipe()
+                    identity = null
+                    vault.lock()
+                    _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
+                    return
+                }
                 publishIdentity()
             }
             is UnlockResult.Wrong -> _state.update {
@@ -1228,7 +1251,7 @@ class BeemService(
                 clampX25519(auth.privateKey)
                 service = torT.openBeamService(auth.publicKey.toBase32())
                 val onion = OnionAddress.toPublicKey(crypto, service.serviceId + ".onion") ?: error("Tor returned an invalid service id")
-                val ephemeral = Identity.generate(crypto, pq)
+                val ephemeral = OpaqueLocalIdentity.generate()
                 val psk = crypto.randomBytes(PSK_LEN)
                 val link = BeamLink(onion, auth.privateKey, psk, ephemeral.public.fingerprint(crypto), expires)
                 val code = link.encode()
@@ -1330,7 +1353,7 @@ class BeemService(
         openBeamJob = scope.launch {
             val host = OnionAddress.fromPublicKey(crypto, link.onionKey)
             val sid = host.removeSuffix(".onion")
-            val me = Identity.generate(crypto, pq)
+            val me = OpaqueLocalIdentity.generate()
             var channel: SecureChannel? = null
             try {
                 val authKey = Base64.getEncoder().encodeToString(link.clientAuthKey)

@@ -9,6 +9,7 @@ import dev.stade.beemio.core.RingRecord
 import dev.stade.beemio.core.RingState
 import dev.stade.beemio.crypto.platformCrypto
 import dev.stade.beemio.crypto.toHex
+import dev.stade.beemio.crypto.zero
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -71,44 +72,60 @@ object LocalState {
     private val b64 = Base64.getEncoder()
     private val unb64 = Base64.getDecoder()
 
-    fun decode(bytes: ByteArray): LocalSnapshot {
+    fun decode(bytes: ByteArray, wrappingKey: ByteArray): LocalSnapshot {
         val stored = json.decodeFromString(StoredState.serializer(), bytes.decodeToString())
-        return LocalSnapshot(
-            identity = Identity.importSecret(unb64.decode(stored.identity)),
-            label = stored.label,
-            peers = stored.peers.map {
-                Peer(
-                    identity = PublicIdentity.decode(unb64.decode(it.identity)),
-                    label = it.label,
-                    platform = it.platform,
-                    kind = PairKind.of(it.kind),
-                    onionKey = unb64.decode(it.onionKey),
-                    psk = unb64.decode(it.psk),
-                    pairedAtEpochSec = it.pairedAt
-                )
-            },
-            onionKey = stored.onionKey,
-            ring = stored.ring?.let { ring ->
-                RingState(
-                    current = ring.current.toKey(),
-                    previous = ring.previous?.toKey(),
-                    records = ring.records.associate { r ->
-                        val identity = PublicIdentity.decode(unb64.decode(r.identity))
-                        val fp = identity.fingerprint(crypto).toHex()
-                        fp to RingRecord(identity, fp, r.label, r.platform, unb64.decode(r.onionKey), r.revision, r.updatedAt, r.updatedBy, r.removed)
-                    }
-                )
+        val record = unb64.decode(stored.identity)
+        val localIdentity = try {
+            when (stored.version) {
+                1 -> OpaqueLocalIdentity.migrate(record)
+                2 -> OpaqueLocalIdentity.open(record, wrappingKey)
+                else -> error("Unsupported Beemio state version")
             }
-        )
+        } finally {
+            record.zero()
+        }
+        try {
+            return LocalSnapshot(
+                identity = localIdentity,
+                label = stored.label,
+                peers = stored.peers.map {
+                    Peer(
+                        identity = PublicIdentity.decode(unb64.decode(it.identity)),
+                        label = it.label,
+                        platform = it.platform,
+                        kind = PairKind.of(it.kind),
+                        onionKey = unb64.decode(it.onionKey),
+                        psk = unb64.decode(it.psk),
+                        pairedAtEpochSec = it.pairedAt
+                    )
+                },
+                onionKey = stored.onionKey,
+                ring = stored.ring?.let { ring ->
+                    RingState(
+                        current = ring.current.toKey(),
+                        previous = ring.previous?.toKey(),
+                        records = ring.records.associate { r ->
+                            val identity = PublicIdentity.decode(unb64.decode(r.identity))
+                            val fp = identity.fingerprint(crypto).toHex()
+                            fp to RingRecord(identity, fp, r.label, r.platform, unb64.decode(r.onionKey), r.revision, r.updatedAt, r.updatedBy, r.removed)
+                        }
+                    )
+                }
+            )
+        } catch (failure: Throwable) {
+            localIdentity.wipe()
+            throw failure
+        }
     }
 
     private fun StoredKey.toKey() = RingKey(unb64.decode(key), generation, updatedAt, updatedBy)
 
     private fun RingKey.toStored() = StoredKey(b64.encodeToString(key), generation, updatedAt, updatedBy)
 
-    fun encode(snapshot: LocalSnapshot): ByteArray {
+    fun encode(snapshot: LocalSnapshot, wrappingKey: ByteArray): ByteArray {
         val stored = StoredState(
-            identity = b64.encodeToString(snapshot.identity.exportSecret()),
+            version = 2,
+            identity = b64.encodeToString(snapshot.identity.sealOpaque(wrappingKey)),
             label = snapshot.label,
             peers = snapshot.peers.map {
                 StoredPeer(
@@ -139,22 +156,29 @@ object LocalState {
     }
 }
 
-internal fun writePrivately(target: File, bytes: ByteArray) {
-    target.parentFile?.mkdirs()
-    val tmp = File(target.parentFile, "." + target.name + ".tmp")
-    tmp.delete()
-    val path = tmp.toPath()
-    runCatching {
-        Files.createFile(path, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
-    }.onFailure {
-        tmp.createNewFile()
-        tmp.setReadable(false, false); tmp.setReadable(true, true)
-        tmp.setWritable(false, false); tmp.setWritable(true, true)
+@JvmOverloads
+internal fun writePrivately(target: File, bytes: ByteArray, requireAtomic: Boolean = false) {
+    val directory = checkNotNull(target.absoluteFile.parentFile).toPath()
+    Files.createDirectories(directory)
+    val path = if (Files.getFileAttributeView(directory, java.nio.file.attribute.PosixFileAttributeView::class.java) != null) {
+        Files.createTempFile(directory, ".beemio-", ".tmp",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+    } else {
+        Files.createTempFile(directory, ".beemio-", ".tmp")
     }
-    Files.write(path, bytes)
-    runCatching {
-        Files.move(path, target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-    }.onFailure {
-        Files.move(path, target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    val tmp = path.toFile()
+    try {
+        tmp.outputStream().use {
+            it.write(bytes)
+            it.fd.sync()
+        }
+        try {
+            Files.move(path, target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } catch (error: java.nio.file.AtomicMoveNotSupportedException) {
+            if (requireAtomic) throw error
+            Files.move(path, target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    } finally {
+        Files.deleteIfExists(path)
     }
 }

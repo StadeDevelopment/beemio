@@ -56,3 +56,5 @@ fun ByteArray.zero() {
 expect fun platformCrypto(): CryptoApi
 
 internal expect fun platformCryptoProvider(): CryptoApi
+
+internal expect fun ensureCoreNative()

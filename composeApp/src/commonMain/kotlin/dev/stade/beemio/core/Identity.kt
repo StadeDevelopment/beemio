@@ -52,24 +52,41 @@ class PublicIdentity(val ed25519: ByteArray, val mldsa65: ByteArray) {
     }
 }
 
-class Identity(
-    private val ed25519Private: ByteArray,
-    private val mldsa65Private: ByteArray,
-    val public: PublicIdentity
+internal interface OpaqueIdentitySigner {
+    fun sign(message: ByteArray): ByteArray
+    fun seal(key: ByteArray): ByteArray
+    fun close()
+}
+
+class Identity private constructor(
+    private val ed25519Private: ByteArray?,
+    private val mldsa65Private: ByteArray?,
+    val public: PublicIdentity,
+    private val opaque: OpaqueIdentitySigner?
 ) {
+    constructor(ed25519Private: ByteArray, mldsa65Private: ByteArray, public: PublicIdentity) :
+        this(ed25519Private, mldsa65Private, public, null)
+
+    internal constructor(public: PublicIdentity, opaque: OpaqueIdentitySigner) :
+        this(null, null, public, opaque)
+
+    internal fun sealOpaque(key: ByteArray): ByteArray = checkNotNull(opaque).seal(key)
+
     fun sign(crypto: CryptoApi, pq: PqCrypto, message: ByteArray): ByteArray {
-        val ed = crypto.sign(ed25519Private, message)
-        val ml = pq.signMlDsa(mldsa65Private, public.mldsa65, message)
+        opaque?.let { return it.sign(message) }
+        val ed = crypto.sign(checkNotNull(ed25519Private), message)
+        val ml = pq.signMlDsa(checkNotNull(mldsa65Private), public.mldsa65, message)
         check(ed.size == ED25519_SIG_LEN && ml.size == MLDSA65_SIG_LEN) { "unexpected signature size" }
         return ed + ml
     }
 
     fun exportSecret(): ByteArray =
-        ByteWriter().shortBytes(ed25519Private).shortBytes(mldsa65Private).bytes(public.encoded()).toByteArray()
+        ByteWriter().shortBytes(checkNotNull(ed25519Private)).shortBytes(checkNotNull(mldsa65Private)).bytes(public.encoded()).toByteArray()
 
     fun wipe() {
-        ed25519Private.zero()
-        mldsa65Private.zero()
+        opaque?.close()
+        ed25519Private?.zero()
+        mldsa65Private?.zero()
     }
 
     companion object {

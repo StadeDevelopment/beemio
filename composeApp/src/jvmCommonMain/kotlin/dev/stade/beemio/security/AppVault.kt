@@ -270,10 +270,20 @@ class AppVault(
         readMeta()?.let { writeMeta(it.copy(duress = null)) }
     }
 
+    internal fun <T> withIdentityWrappingKey(block: (ByteArray) -> T): T = synchronized(lock) {
+        val key = dek ?: error("vault is locked")
+        val wrapping = crypto.hkdf(key, ByteArray(0), "beemio opaque identity wrap v2".encodeToByteArray(), KEY_LEN)
+        try {
+            block(wrapping)
+        } finally {
+            wrapping.zero()
+        }
+    }
+
     fun writeState(plain: ByteArray) = synchronized(lock) {
         val key = dek ?: throw IllegalStateException("vault is locked")
         val sealed = seal(key, plain, STATE_AAD)
-        writePrivately(stateFile, json.encodeToString(Sealed.serializer(), sealed).encodeToByteArray())
+        writePrivately(stateFile, json.encodeToString(Sealed.serializer(), sealed).encodeToByteArray(), requireAtomic = true)
     }
 
     fun readState(): ByteArray? = synchronized(lock) {
