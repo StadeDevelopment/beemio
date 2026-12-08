@@ -57,3 +57,10 @@ private class CoreDesktopCrypto : CryptoApi by JvmCrypto() {
 }
 
 internal actual fun platformCryptoProvider(): CryptoApi = CoreDesktopCrypto()
+
+internal fun verifyPackagedCore() {
+    val digest = platformCryptoProvider().hash(byteArrayOf()).joinToString("") { "%02x".format(it.toInt() and 255) }
+    check(digest == "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8") {
+        "Packaged Stade Core returned an unexpected hash"
+    }
+}

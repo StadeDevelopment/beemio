@@ -11,6 +11,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.stade.beemio.crypto.KdfParams
+import dev.stade.beemio.crypto.verifyPackagedCore
 import dev.stade.beemio.crypto.platformCrypto
 import dev.stade.beemio.security.AppVault
 import dev.stade.beemio.security.platformBiometricGate
@@ -31,6 +32,11 @@ private fun localFiles(paths: List<String>): List<LocalOutgoingFile> =
     paths.map { File(it) }.filter { it.isAbsolute && it.isFile && it.canRead() }.map { LocalOutgoingFile(it) }
 
 fun main(args: Array<String>) {
+    if (args.contentEquals(arrayOf("--verify-packaged-core"))) {
+        verifyPackagedCore()
+        println("Packaged Stade Core PASS")
+        return
+    }
     val dir = appDirectory()
     val launchPaths = args.map { File(it).absolutePath }
     var deliver: (List<String>) -> Unit = {}
