@@ -32,7 +32,7 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-val stadeCoreRevision = "60efbb0a0895037302250b8c5c75defa660c7420"
+val stadeCoreRevision = "2006a9c9730c73cd94baa8aeb225cd407ffcc248"
 extensions.extraProperties["desktopCoreRevision"] = stadeCoreRevision
 apply(from = stadeCoreSdkDir.get().parentFile.resolve("tools/stage-kotlin-desktop.gradle.kts"))
 
