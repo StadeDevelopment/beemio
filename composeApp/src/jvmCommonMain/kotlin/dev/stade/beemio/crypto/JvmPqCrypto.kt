@@ -19,7 +19,7 @@ private object PqRng {
     val random = SecureRandom()
 }
 
-private class JvmPqCrypto : PqCrypto {
+internal class JvmPqCrypto : PqCrypto {
 
     override fun generateMlKemKeyPair(): KeyPair {
         val gen = MLKEMKeyPairGenerator()
@@ -71,4 +71,4 @@ private class JvmPqCrypto : PqCrypto {
     }
 }
 
-actual fun platformPq(): PqCrypto = JvmPqCrypto()
+actual fun platformPq(): PqCrypto = platformPqProvider()

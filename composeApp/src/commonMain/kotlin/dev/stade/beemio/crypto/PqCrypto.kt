@@ -23,3 +23,5 @@ data class KemResult(val ciphertext: ByteArray, val sharedSecret: ByteArray) {
 }
 
 expect fun platformPq(): PqCrypto
+
+internal expect fun platformPqProvider(): PqCrypto
