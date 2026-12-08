@@ -32,7 +32,7 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-val stadeCoreNativePath = stadeCoreSdkDir.map { it.resolve("debug").absolutePath }
+val stadeCoreNativePath = stadeCoreSdkDir.map { it.resolve("release").absolutePath }
 
 kotlin {
     jvmToolchain(17)
