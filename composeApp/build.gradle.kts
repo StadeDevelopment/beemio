@@ -32,7 +32,7 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-val stadeCoreRevision = "333e08b3f2904b1dd3a96d0d30efdf5afe3289b0"
+val stadeCoreRevision = "ae7bc0cf50467de2c40a3c57b1fc75b647aabb89"
 extensions.extraProperties["desktopCoreRevision"] = stadeCoreRevision
 apply(from = stadeCoreSdkDir.get().parentFile.resolve("tools/stage-kotlin-desktop.gradle.kts"))
 
@@ -142,7 +142,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.stade.beemio"
-        if (beemioCoreSmoke) ndk.abiFilters += listOf("arm64-v8a", "x86_64")
+        ndk.abiFilters += (extensions.extraProperties["androidCoreAbis"] as String).split(",")
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode

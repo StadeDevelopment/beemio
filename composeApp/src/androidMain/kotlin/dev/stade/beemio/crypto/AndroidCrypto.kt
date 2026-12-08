@@ -4,7 +4,7 @@ import dev.stade.beemio.requireAppContext
 import java.io.File
 
 private object AndroidCoreNative {
-    val loaded: Unit by lazy {
+    val loaded: Unit by lazy<Unit> {
         val directory = requireAppContext().applicationInfo.nativeLibraryDir
         val library = File(directory, System.mapLibraryName("stade_core_ffi"))
         check(library.isFile) { "Beemio packaged Stade Core binary missing" }

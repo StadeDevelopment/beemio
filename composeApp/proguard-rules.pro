@@ -18,3 +18,9 @@
 -keep class io.ktor.** { *; }
 -keepclassmembers class io.ktor.** { volatile <fields>; }
 -dontwarn io.ktor.**
+
+-keep class com.sun.jna.** { *; }
+-keep class * extends com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class dev.stade.core.** { *; }
+-dontwarn java.awt.**
