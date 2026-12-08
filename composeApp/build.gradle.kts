@@ -32,7 +32,27 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-val stadeCoreNativePath = stadeCoreSdkDir.map { it.resolve("release").absolutePath }
+val stageStadeCoreNative by tasks.registering {
+    val inputLibrary = stadeCoreSdkDir.map { it.resolve("release/${System.mapLibraryName("stade_core_ffi")}") }
+    val packaged = layout.buildDirectory.dir("stadeCoreNativeResources")
+    inputs.file(inputLibrary)
+    outputs.dir(packaged)
+    doLast {
+        val source = inputLibrary.get()
+        val destination = packaged.get().asFile.resolve("stade-core-native").apply { mkdirs() }
+        val library = source.copyTo(destination.resolve(source.name), overwrite = true)
+        val digest = MessageDigest.getInstance("SHA-256")
+        library.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val length = input.read(buffer)
+                if (length < 0) break
+                digest.update(buffer, 0, length)
+            }
+        }
+        destination.resolve("sha256.txt").writeText(digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) } + "\n")
+    }
+}
 
 kotlin {
     jvmToolchain(17)
@@ -104,6 +124,7 @@ kotlin {
                 implementation("net.java.dev.jna:jna-platform:5.14.0")
             }
             resources.srcDir(layout.buildDirectory.dir("torBinaries"))
+            resources.srcDir(stageStadeCoreNative)
         }
         val desktopTest by getting {
             dependencies {
@@ -190,7 +211,6 @@ android {
 compose.desktop {
     application {
         mainClass = "dev.stade.beemio.MainKt"
-        jvmArgs += "-Djna.library.path=${stadeCoreNativePath.get()}"
         val localProps = Properties()
         rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { localProps.load(it) }
         javaHome = localProps.getProperty("java.home") ?: System.getProperty("java.home")
@@ -474,11 +494,5 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
         if (System.getenv("CI") != null && System.getenv("BEEMIO_KEYSTORE_FILE") == null) {
             throw GradleException("CI release builds need BEEMIO_KEYSTORE_FILE; refusing to ship a debug-signed APK")
         }
-    }
-}
-
-tasks.withType<Test>().configureEach {
-    if (name == "desktopTest") {
-        systemProperty("jna.library.path", stadeCoreNativePath.get())
     }
 }
