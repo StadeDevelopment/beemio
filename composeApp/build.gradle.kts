@@ -32,7 +32,7 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-val stadeCoreRevision = "73beb2d2b7ff7aaa06b5a444caa1204c2d9fc3e7"
+val stadeCoreRevision = "729d617dd6626d4e027d269174059935781ccb9e"
 val stagedCoreBindings = stadeCoreSdkDir.map { it.resolve("generated/kotlin/dev/stade/core/stade_core_ffi.kt") }
 val stageStadeCoreNative by tasks.registering {
     val library = stadeCoreSdkDir.map { it.resolve("release/${System.mapLibraryName("stade_core_ffi")}") }
