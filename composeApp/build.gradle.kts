@@ -29,6 +29,11 @@ plugins {
     alias(libs.plugins.androidApplication)
 }
 
+val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
+    .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
+    .map { file(it) }
+val stadeCoreNativePath = stadeCoreSdkDir.map { it.resolve("debug").absolutePath }
+
 kotlin {
     jvmToolchain(17)
 
@@ -90,6 +95,7 @@ kotlin {
             }
         }
         val desktopMain by getting {
+            kotlin.srcDir(stadeCoreSdkDir.map { it.resolve("generated/kotlin") })
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
@@ -184,6 +190,7 @@ android {
 compose.desktop {
     application {
         mainClass = "dev.stade.beemio.MainKt"
+        jvmArgs += "-Djna.library.path=${stadeCoreNativePath.get()}"
         val localProps = Properties()
         rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { localProps.load(it) }
         javaHome = localProps.getProperty("java.home") ?: System.getProperty("java.home")
@@ -467,5 +474,11 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
         if (System.getenv("CI") != null && System.getenv("BEEMIO_KEYSTORE_FILE") == null) {
             throw GradleException("CI release builds need BEEMIO_KEYSTORE_FILE; refusing to ship a debug-signed APK")
         }
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    if (name == "desktopTest") {
+        systemProperty("jna.library.path", stadeCoreNativePath.get())
     }
 }

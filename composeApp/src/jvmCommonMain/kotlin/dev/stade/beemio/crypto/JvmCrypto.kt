@@ -145,4 +145,4 @@ class JvmCrypto : CryptoApi {
     }
 }
 
-actual fun platformCrypto(): CryptoApi = JvmCrypto()
+actual fun platformCrypto(): CryptoApi = platformCryptoProvider()
