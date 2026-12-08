@@ -1,5 +1,6 @@
 package dev.stade.beemio.crypto
 
+import dev.stade.core.Blake2b256Stream
 import dev.stade.core.blake2b256
 
 import java.nio.file.Files
@@ -52,15 +53,53 @@ private object PackagedCoreNative {
 private class CoreDesktopCrypto : CryptoApi by JvmCrypto() {
     override fun hash(data: ByteArray): ByteArray {
         PackagedCoreNative.loaded
-        return blake2b256(data)
+        if (data.size <= CHUNK_LIMIT) return blake2b256(data)
+        Blake2b256Stream().use { stream ->
+            updateStream(stream, data, 0, data.size)
+            return stream.digestAndReset()
+        }
+    }
+
+    override fun newHash(): IncrementalHash {
+        PackagedCoreNative.loaded
+        val stream = Blake2b256Stream()
+        return object : IncrementalHash {
+            override fun update(data: ByteArray, offset: Int, length: Int) =
+                updateStream(stream, data, offset, length)
+
+            override fun digest(): ByteArray = stream.digestAndReset()
+        }
+    }
+
+    private fun updateStream(stream: Blake2b256Stream, data: ByteArray, offset: Int, length: Int) {
+        require(offset >= 0 && length >= 0 && offset <= data.size - length)
+        val end = offset + length
+        var start = offset
+        while (start < end) {
+            val next = start + minOf(CHUNK_LIMIT, end - start)
+            stream.update(data.copyOfRange(start, next))
+            start = next
+        }
+    }
+
+    private companion object {
+        const val CHUNK_LIMIT = 1024 * 1024
     }
 }
 
 internal actual fun platformCryptoProvider(): CryptoApi = CoreDesktopCrypto()
 
 internal fun verifyPackagedCore() {
-    val digest = platformCryptoProvider().hash(byteArrayOf()).joinToString("") { "%02x".format(it.toInt() and 255) }
+    val crypto = platformCryptoProvider()
+    val digest = crypto.hash(byteArrayOf()).joinToString("") { "%02x".format(it.toInt() and 255) }
     check(digest == "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8") {
         "Packaged Stade Core returned an unexpected hash"
     }
+    val data = ByteArray(1024 * 1024 + 17) { (it % 251).toByte() }
+    val original = JvmCrypto()
+    check(crypto.hash(data).contentEquals(original.hash(data)))
+    val stream = crypto.newHash()
+    stream.update(data, 5, 1024 * 1024 + 3)
+    check(stream.digest().contentEquals(original.hash(data.copyOfRange(5, 1024 * 1024 + 8))))
+    check(stream.digest().contentEquals(original.hash(byteArrayOf())))
 }
