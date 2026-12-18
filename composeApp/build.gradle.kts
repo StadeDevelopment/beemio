@@ -384,7 +384,7 @@ val downloadTorBinaries by tasks.registering {
                     .joinToString("") { byte -> "%02x".format(byte) }
                 val expected = providers.gradleProperty(plat.shaProp).orNull?.trim()?.takeIf { it.isNotEmpty() }
                 if (expected == null) {
-                    logger.warn("[tor] ${plat.key} SHA-256 NOT pinned. Actual=$actualSha  -> set ${plat.shaProp} in gradle.properties")
+                    throw GradleException("Tor binary ${plat.key} has no pinned SHA-256; set ${plat.shaProp} in gradle.properties")
                 } else if (!expected.equals(actualSha, ignoreCase = true)) {
                     throw GradleException("Tor binary ${plat.key} hash mismatch. expected=$expected actual=$actualSha")
                 }
@@ -454,7 +454,7 @@ val downloadAndroidTorBinaries by tasks.registering {
                     .joinToString("") { byte -> "%02x".format(byte) }
                 val expected = providers.gradleProperty(abi.shaProp).orNull?.trim()?.takeIf { it.isNotEmpty() }
                 if (expected == null) {
-                    logger.warn("[tor-android] ${abi.abi} SHA-256 NOT pinned. Actual=$actualSha")
+                    throw GradleException("Android Tor binary ${abi.abi} has no pinned SHA-256; set ${abi.shaProp} in gradle.properties")
                 } else if (!expected.equals(actualSha, ignoreCase = true)) {
                     throw GradleException("Android Tor binary ${abi.abi} hash mismatch. expected=$expected actual=$actualSha")
                 }
