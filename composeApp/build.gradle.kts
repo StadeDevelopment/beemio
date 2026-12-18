@@ -3,8 +3,8 @@ import java.util.Properties
 import java.net.URI
 import java.security.MessageDigest
 
-val appVersion = "0.1.0"
-val appVersionCode = 1
+val appVersion = "27.0.0"
+val appVersionCode = 2
 
 val appVersionSource = file("src/commonMain/kotlin/dev/stade/beemio/AppVersion.kt")
 val declaredAppVersion = Regex("""APP_VERSION\s*=\s*"([^"]+)"""")
@@ -32,7 +32,7 @@ plugins {
 val stadeCoreSdkDir = providers.gradleProperty("stadeCoreSdkDir")
     .orElse(rootProject.layout.projectDirectory.dir("../stade-core/target").asFile.absolutePath)
     .map { file(it) }
-val stadeCoreRevision = "2006a9c9730c73cd94baa8aeb225cd407ffcc248"
+val stadeCoreRevision = "824034e47f7a1c3993df8bed11c21a822aa5b980"
 extensions.extraProperties["desktopCoreRevision"] = stadeCoreRevision
 apply(from = stadeCoreSdkDir.get().parentFile.resolve("tools/stage-kotlin-desktop.gradle.kts"))
 
@@ -44,6 +44,55 @@ apply(from = stadeCoreSdkDir.get().parentFile.resolve("tools/stage-kotlin-androi
 
 dependencyLocking {
     lockAllConfigurations()
+}
+
+val stadeCoreBindingsSha256 = "1c9e44117e19ac7e7532630300dcb2b062d51cbb0b0c9303b389cf0993b47976"
+val stadeCoreLoaderSha256 = "aef1b72303384b110fba0b6be6595a8f630ecac7cb517936a49547de8d7a6625"
+val stadeCoreAndroidAbiSha256 = mapOf(
+    "arm64-v8a_sha256" to "8dc7d096956d6565fc6b4e52380c993b1edaee0963cb01d1b60a84109d5873c0",
+    "x86_64_sha256" to "4889646e210110210d8e9774fd68de55ecf9abf1c3c548f6686e1705cb838581",
+    "armeabi-v7a_sha256" to "57c74b03a3ba01ef99b701bdf6c9d70a7af359b906a35c18861ae281b887296a",
+    "x86_sha256" to "9541e586ededa5d62c07169b9bd937f1ef077f99cbb4e2785ef4b2dbbc774be5"
+)
+val stadeCoreMacosSha256 = "f6cc22f011ec8b99c27cc8941eed779068b36b9a005aa6c21fd818291a23aae6"
+val desktopPackagingTask = Regex(
+    "^(createDistributable|createReleaseDistributable|runDistributable|package(Release)?(Dmg|Pkg|Exe|Msi|Deb|Rpm|DistributionForCurrentOS|UberJarForCurrentOS)|notarize.*|checkNotarizationStatus.*)$"
+)
+val androidReleaseTask = Regex("^(assemble|bundle|package|install)Release$")
+
+fun requireStadeCoreProvenance(kind: String, relativePath: String, libraries: Map<String, String?>) {
+    val provenanceFile = stadeCoreSdkDir.get().resolve(relativePath)
+    if (!provenanceFile.isFile) {
+        throw GradleException("$kind release build requires the verified Stade Core SDK: $provenanceFile is missing")
+    }
+    val provenance = Properties().apply { provenanceFile.inputStream().use { load(it) } }
+    mapOf(
+        "revision" to stadeCoreRevision,
+        "uniffi" to "0.31.0",
+        "bindings_sha256" to stadeCoreBindingsSha256,
+        "loader_sha256" to stadeCoreLoaderSha256
+    ).forEach { (key, value) ->
+        if (provenance.getProperty(key) != value) {
+            throw GradleException("$kind release build rejected: Stade Core $key is ${provenance.getProperty(key)}, expected $value")
+        }
+    }
+    libraries.forEach { (key, pinned) ->
+        val actual = provenance.getProperty(key).orEmpty()
+        if (!Regex("[0-9a-f]{64}").matches(actual) || (pinned != null && actual != pinned)) {
+            throw GradleException("$kind release build rejected: Stade Core $key is not the accepted native library")
+        }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val scheduled = allTasks.filter { it.project == project }.map { it.name }
+    if (scheduled.any { desktopPackagingTask.matches(it) }) {
+        val macos = System.getProperty("os.name").lowercase().contains("mac")
+        requireStadeCoreProvenance("Desktop", "kotlin-provenance.properties", mapOf("library_sha256" to if (macos) stadeCoreMacosSha256 else null))
+    }
+    if (scheduled.any { androidReleaseTask.matches(it) }) {
+        requireStadeCoreProvenance("Android", "kotlin-android/provenance.properties", stadeCoreAndroidAbiSha256)
+    }
 }
 
 kotlin {
@@ -175,10 +224,14 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (ksPath != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            val unsignedRelease = providers.gradleProperty("beemio.unsignedRelease").orNull == "true"
+            if (unsignedRelease && ksPath != null) {
+                throw GradleException("An unsigned release build cannot also use a release keystore")
+            }
+            signingConfig = when {
+                ksPath != null -> signingConfigs.getByName("release")
+                unsignedRelease -> null
+                else -> signingConfigs.getByName("debug")
             }
         }
         debug {

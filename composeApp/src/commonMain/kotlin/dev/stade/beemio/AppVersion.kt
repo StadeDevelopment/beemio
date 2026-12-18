@@ -1,3 +1,3 @@
 package dev.stade.beemio
 
-const val APP_VERSION = "0.1.0"
+const val APP_VERSION = "27.0.0"
