@@ -79,6 +79,9 @@
       </artifact>
     </component>
     <component group="androidx.annotation" name="annotation-jvm" version="1.8.0">
+      <artifact name="annotation-jvm-1.8.0.jar">
+        <sha256 value="9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="annotation-jvm-1.8.0.module">
         <sha256 value="e3cb4525539d0ed74bb238ef92c69eef22a80e422c0d2acbc51e6187febb0a13" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -203,6 +206,9 @@
       </artifact>
     </component>
     <component group="androidx.collection" name="collection-jvm" version="1.4.0">
+      <artifact name="collection-jvm-1.4.0.jar">
+        <sha256 value="d5cf7b72647c7995071588fe870450ff9c8f127f253d2d4851e161b800f67ae0" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="collection-jvm-1.4.0.module">
         <sha256 value="21b0b02ea68abe418f3dd4e4d42876ecf3bd9a1cada458b460cae1cd9d58ef6d" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -237,6 +243,9 @@
       <artifact name="animation-android-1.7.5.module">
         <sha256 value="76d45383ea3676d929f227fee8184eba173df2a2c101474b34856d33be01a3d5" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="animation-release.aar">
+        <sha256 value="80279c212589b5c27a9246c128e386789088a903d1599941e4869a2fa9a42c9e" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.animation" name="animation-core" version="1.7.5">
       <artifact name="animation-core-1.7.5.module">
@@ -246,6 +255,9 @@
     <component group="androidx.compose.animation" name="animation-core-android" version="1.7.5">
       <artifact name="animation-core-android-1.7.5.module">
         <sha256 value="8e6b2529facfc62905467e527a3c96b77074e59d2470cde5acfbc2e843d9fe5a" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="animation-core-release.aar">
+        <sha256 value="546958e466fcffac9998aae53b8a54ab4722bcde9a65cbf7c4a168886f9325fb" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.foundation" name="foundation" version="1.7.5">
@@ -257,6 +269,9 @@
       <artifact name="foundation-android-1.7.5.module">
         <sha256 value="79b2d2618b11ba2e219763553eeb98094fd7fb16a22ac87a749c30b017b5d971" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="foundation-release.aar">
+        <sha256 value="b3543b024b275c46324c4df82c9cb4509bffff4e17df6c41d9ca2805f7a61452" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.foundation" name="foundation-layout" version="1.7.5">
       <artifact name="foundation-layout-1.7.5.module">
@@ -266,6 +281,9 @@
     <component group="androidx.compose.foundation" name="foundation-layout-android" version="1.7.5">
       <artifact name="foundation-layout-android-1.7.5.module">
         <sha256 value="6f7c0cf22fc5f6690df6767fb3058c599b9477f1e4ee4cd0cb5d6f80e4a95610" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="foundation-layout-release.aar">
+        <sha256 value="e2eee2141a308e93ba7c40dafa8dfdc300b3ce4730d793d59ef619f8fe9550ea" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.material" name="material-icons-core" version="1.7.5">
@@ -277,6 +295,9 @@
       <artifact name="material-icons-core-android-1.7.5.module">
         <sha256 value="bb18d80baf5cb548100c7e0843948d9902a2107b40b8f1f8e03918d083b03057" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="material-icons-core-release.aar">
+        <sha256 value="e82eb70310b13e52beae566de3c1bd6c42e0f6cdf384d8573ea73a5d13f7c643" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.material" name="material-icons-extended" version="1.7.5">
       <artifact name="material-icons-extended-1.7.5.module">
@@ -286,6 +307,9 @@
     <component group="androidx.compose.material" name="material-icons-extended-android" version="1.7.5">
       <artifact name="material-icons-extended-android-1.7.5.module">
         <sha256 value="c971f0589c98511d9d04c41e0203789be4e8799e123d3605a6613136d26c6e2c" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="material-icons-extended-release.aar">
+        <sha256 value="e383df20b487ee0daeb876054ca9c8a217fcf3cd247cd776d902eae05ae8667d" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.material" name="material-ripple" version="1.7.5">
@@ -297,6 +321,9 @@
       <artifact name="material-ripple-android-1.7.5.module">
         <sha256 value="a550b4cc335c57876ada3d59e7ab9f35afe87776df34310caae3aa0fac331cae" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="material-ripple-release.aar">
+        <sha256 value="fe999f1da8a5e06bc06daefd24a560781b568d6ed3fa6ad104a18c4dad513cdd" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.material3" name="material3" version="1.3.1">
       <artifact name="material3-1.3.1.module">
@@ -306,6 +333,9 @@
     <component group="androidx.compose.material3" name="material3-android" version="1.3.1">
       <artifact name="material3-android-1.3.1.module">
         <sha256 value="28281afd279ec875a12736769cf80acfc6c1b4d24f8604a10323d2ff3d2c8e38" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="material3-release.aar">
+        <sha256 value="752473d4ea271f822858c313ec0d857ab05249021906f3005b30f2b1fcd0dcc0" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.runtime" name="runtime" version="1.0.1">
@@ -325,6 +355,9 @@
       <artifact name="runtime-android-1.7.5.module">
         <sha256 value="36694aa1d4eed5cec53d28cc0e40659f3b6e326802cfd99a9fe2eb244b1c2f17" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="runtime-release.aar">
+        <sha256 value="7c7ef7a95f150e1f092f49310961fa164d42e09d857ac1c6c7b43d076f820847" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.runtime" name="runtime-saveable" version="1.0.1">
       <artifact name="runtime-saveable-1.0.1.aar">
@@ -342,6 +375,9 @@
     <component group="androidx.compose.runtime" name="runtime-saveable-android" version="1.7.5">
       <artifact name="runtime-saveable-android-1.7.5.module">
         <sha256 value="da3547b1d356cfa65c627e2205e143a751ea6b9455bdc3563587c06a111c3cee" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="runtime-saveable-release.aar">
+        <sha256 value="cd29949a615fc4c5febe297335984f75d968729968cdd6d68efb7b946001dd63" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.ui" name="ui" version="1.0.1">
@@ -361,6 +397,9 @@
       <artifact name="ui-android-1.7.5.module">
         <sha256 value="aec8a356fc23b07a785d2d89f51bc2a42a253e1b5800aeff10555e296b664fc3" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="ui-release.aar">
+        <sha256 value="e426c90ac12878cce1d1d21591cd07e91c4697955a87cea9d72ba3f13703fd39" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.ui" name="ui-geometry" version="1.0.1">
       <artifact name="ui-geometry-1.0.1.aar">
@@ -378,6 +417,9 @@
     <component group="androidx.compose.ui" name="ui-geometry-android" version="1.7.5">
       <artifact name="ui-geometry-android-1.7.5.module">
         <sha256 value="42e9bfbfa26d9a4b3eef56a5af2aecfb562023b77b518612b086183321b808de" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="ui-geometry-release.aar">
+        <sha256 value="0dacb49839f79abea9616a84c612dff74da349ce45cd8f31496d9d04f04d4496" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.ui" name="ui-graphics" version="1.0.1">
@@ -397,6 +439,9 @@
       <artifact name="ui-graphics-android-1.7.5.module">
         <sha256 value="d134ed8b61818ee96df30f1d4e51202d3d6088c0e98e0299026e9b4b5f8a328f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="ui-graphics-release.aar">
+        <sha256 value="ef6fcbaa04740d57f171364bd75d800a9e9bf490ee7a9d0ff9e0a10477c8a831" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.ui" name="ui-text" version="1.0.1">
       <artifact name="ui-text-1.0.1.aar">
@@ -414,6 +459,9 @@
     <component group="androidx.compose.ui" name="ui-text-android" version="1.7.5">
       <artifact name="ui-text-android-1.7.5.module">
         <sha256 value="915b65201853a4b5fb63a31a2dbe68daad18a7fbea73c288c9e78a582dee3801" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="ui-text-release.aar">
+        <sha256 value="01c9c5f92d1871d34c06b0d861011f218ecb9a9179f72bdaf9a0ae33700a068f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.compose.ui" name="ui-unit" version="1.0.1">
@@ -433,6 +481,9 @@
       <artifact name="ui-unit-android-1.7.5.module">
         <sha256 value="c1e1876a7e4ea56872ca7042e2d5467b02d875eb8904cf6a143ee878bf2be821" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="ui-unit-release.aar">
+        <sha256 value="ef180632c4aadf0c02cb4ba49e83f9667c4b07066e7179c801b6895b0e6c2edc" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.compose.ui" name="ui-util" version="1.7.5">
       <artifact name="ui-util-1.7.5.module">
@@ -442,6 +493,9 @@
     <component group="androidx.compose.ui" name="ui-util-android" version="1.7.5">
       <artifact name="ui-util-android-1.7.5.module">
         <sha256 value="02f4be06dc201ba5a74d7408525967c31466add66a43b65af1966b93587433df" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="ui-util-release.aar">
+        <sha256 value="52dd259269fbd6791e19e7cbaf2c17cd7ec0ba599f0fd44d39091372f3423561" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.concurrent" name="concurrent-futures" version="1.1.0">
@@ -477,6 +531,9 @@
       </artifact>
     </component>
     <component group="androidx.cursoradapter" name="cursoradapter" version="1.0.0">
+      <artifact name="cursoradapter-1.0.0.aar">
+        <sha256 value="a81c8fe78815fa47df5b749deb52727ad11f9397da58b16017f4eb2c11e28564" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="cursoradapter-1.0.0.pom">
         <sha256 value="62d95c89850af21030b19f14d5f7ecd6d8bcc9a3014c59002ec99624caac8100" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -506,6 +563,9 @@
       </artifact>
     </component>
     <component group="androidx.drawerlayout" name="drawerlayout" version="1.0.0">
+      <artifact name="drawerlayout-1.0.0.aar">
+        <sha256 value="9402442cdc5a43cf62fb14f8cf98c63342d4d9d9b805c8033c6cf7e802749ac1" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="drawerlayout-1.0.0.pom">
         <sha256 value="da6733425a83f5ce850878fa7201082345fed7c668dd58550fdd19c0396c6fa4" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -543,6 +603,9 @@
       </artifact>
     </component>
     <component group="androidx.interpolator" name="interpolator" version="1.0.0">
+      <artifact name="interpolator-1.0.0.aar">
+        <sha256 value="33193135a64fe21fa2c35eec6688f1a76e512606c0fc83dc1b689e37add7732a" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="interpolator-1.0.0.pom">
         <sha256 value="0ddc07cc39699f48ecd9ec894b5830c0f09e22e82959294edf37217224c88b7b" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -736,6 +799,9 @@
       <artifact name="lifecycle-runtime-android-2.8.5.module">
         <sha256 value="bb1ea56a75d8ee3853ef062464482c93bd2435e70435181471f3598fa59652df" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="lifecycle-runtime-release.aar">
+        <sha256 value="f0650a4c3bd2d8b28a16e6cea455ee2ec6d0e28b7102b05491ee3b291dbe7147" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.lifecycle" name="lifecycle-runtime-compose" version="2.8.3">
       <artifact name="lifecycle-runtime-compose-2.8.3.module">
@@ -759,8 +825,14 @@
       <artifact name="lifecycle-runtime-compose-android-2.8.5.module">
         <sha256 value="a0c74221ff08d22b2d572ff5071580cba3e989fde46bbe90610638fe63087e39" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="lifecycle-runtime-compose-release.aar">
+        <sha256 value="32df82981cec5165b6068aab54b1bc9d600aa5c5d41fb1a273fcd48c5adaf28d" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.lifecycle" name="lifecycle-runtime-desktop" version="2.8.5">
+      <artifact name="lifecycle-runtime-desktop-2.8.5.jar">
+        <sha256 value="10bfe53bb2752f967751a5102cdb785eeea54e1d4df6bde88fb0f50b0a49156c" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-runtime-desktop-2.8.5.module">
         <sha256 value="ef18b921ef73f29c34c9ffeb134fa2a4a30847b3e0a4a5856c0073e9bf60055d" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -799,6 +871,9 @@
     <component group="androidx.lifecycle" name="lifecycle-runtime-ktx-android" version="2.8.5">
       <artifact name="lifecycle-runtime-ktx-android-2.8.5.module">
         <sha256 value="fe61e23c602b251ea4b5698fc37038ec430581da13f97ddd174c355ab782d7e7" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="lifecycle-runtime-ktx-release.aar">
+        <sha256 value="e5df297f908d8bf6874c34333c07cd99702f82e138285dc1bff3a3a413b3a0f7" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.lifecycle" name="lifecycle-viewmodel" version="2.6.1">
@@ -842,8 +917,14 @@
       <artifact name="lifecycle-viewmodel-android-2.8.5.module">
         <sha256 value="4e835ac37390f03c2a39c5a4989830280637176b584af523637f050cd2d05508" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="lifecycle-viewmodel-release.aar">
+        <sha256 value="d761efb7065206e251f094d3e733af27ba901d2d1b180354c106d01bf63dae66" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="androidx.lifecycle" name="lifecycle-viewmodel-desktop" version="2.8.5">
+      <artifact name="lifecycle-viewmodel-desktop-2.8.5.jar">
+        <sha256 value="21ec0e77dc02ed0d6bfe6f3cba7f43e25400446d89ded8568ee165437e0c1922" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-viewmodel-desktop-2.8.5.module">
         <sha256 value="5f27b9102d9f7977917f18f2eb261e9576b16d5d65c488ddf268acb0554d910e" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -907,6 +988,9 @@
       </artifact>
     </component>
     <component group="androidx.loader" name="loader" version="1.0.0">
+      <artifact name="loader-1.0.0.aar">
+        <sha256 value="11f735cb3b55c458d470bed9e25254375b518b4b1bad6926783a7026db0f5025" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="loader-1.0.0.pom">
         <sha256 value="c978d550808b47434aa49a63164110a50b55b0bcc6160a93a2e37d5110df8c5e" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -960,21 +1044,33 @@
       </artifact>
     </component>
     <component group="androidx.vectordrawable" name="vectordrawable" version="1.1.0">
+      <artifact name="vectordrawable-1.1.0.aar">
+        <sha256 value="46fd633ac01b49b7fcabc263bf098c5a8b9e9a69774d234edcca04fb02df8e26" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="vectordrawable-1.1.0.pom">
         <sha256 value="5b0e2d5b2179e54804785cbc21ce5f473b5e1ddd55a57da482e94dcd39492bb2" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.vectordrawable" name="vectordrawable-animated" version="1.1.0">
+      <artifact name="vectordrawable-animated-1.1.0.aar">
+        <sha256 value="76da2c502371d9c38054df5e2b248d00da87809ed058f3363eae87ce5e2403f8" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="vectordrawable-animated-1.1.0.pom">
         <sha256 value="276a20116b705fb75b9003ee9496c56f6fd3b32375fb232472811eba60a040bd" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.versionedparcelable" name="versionedparcelable" version="1.1.1">
+      <artifact name="versionedparcelable-1.1.1.aar">
+        <sha256 value="57e8d93260d18d5b9007c9eed3c64ad159de90c8609ebfc74a347cbd514535a4" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="versionedparcelable-1.1.1.pom">
         <sha256 value="5f51e65873ca612de3838fa90d2ee95b8d040efd31b9c390a19bf94d615cdb2f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="androidx.viewpager" name="viewpager" version="1.0.0">
+      <artifact name="viewpager-1.0.0.aar">
+        <sha256 value="147af4e14a1984010d8f155e5e19d781f03c1d70dfed02a8e0d18428b8fc8682" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="viewpager-1.0.0.pom">
         <sha256 value="1f72f836339d03c6eb013f65075e76ca87075a577578eb4f95f74a3a5d253128" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -1552,6 +1648,9 @@
       </artifact>
     </component>
     <component group="com.google.auto.value" name="auto-value-annotations" version="1.6.3">
+      <artifact name="auto-value-annotations-1.6.3.jar">
+        <sha256 value="0e951fee8c31f60270bc46553a8586001b7b93dbb12aec06373aa99a150392c0" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="auto-value-annotations-1.6.3.pom">
         <sha256 value="e1fc780f7ee025e662b3da72723dbe2ac8dac0a2f8920f265315c4e1be3d765c" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -1757,6 +1856,9 @@
       </artifact>
     </component>
     <component group="com.google.guava" name="listenablefuture" version="1.0">
+      <artifact name="listenablefuture-1.0.jar">
+        <sha256 value="e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="listenablefuture-1.0.pom">
         <sha256 value="53873caf26bc1ed8a567ea6c939ab2aaa3f47a5e32d5cade95ddf5080d23238a" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -1925,6 +2027,9 @@
       </artifact>
     </component>
     <component group="com.google.zxing" name="core" version="3.5.3">
+      <artifact name="core-3.5.3.jar">
+        <sha256 value="8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="core-3.5.3.pom">
         <sha256 value="d8a12e8bf69054e2add23d7953414eaefddacec930140a8d144d1fac9e62b7df" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2201,6 +2306,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-client-cio-jvm" version="3.0.1">
+      <artifact name="ktor-client-cio-jvm-3.0.1.jar">
+        <sha256 value="fbed6ee4d28790603448be49f997a9499f4e079fdec47c9f4618609cfea2a7f9" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-client-cio-jvm-3.0.1.module">
         <sha256 value="9c8dc6811db92eeb3a794cefe0f50885a7d8ac48f956a214c3341c40776cd241" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2211,6 +2319,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-client-core-jvm" version="3.0.1">
+      <artifact name="ktor-client-core-jvm-3.0.1.jar">
+        <sha256 value="1570b4406f3221fbe11d3389e1b080d9c8fa7d9bfd567121cc482908de5d4181" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-client-core-jvm-3.0.1.module">
         <sha256 value="9f1709f90fe5f7f63a29a5f77915195feccce8a5800d215ea09e0b589d58c5a8" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2221,6 +2332,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-events-jvm" version="3.0.1">
+      <artifact name="ktor-events-jvm-3.0.1.jar">
+        <sha256 value="2c321c4659d28771c2895669f78dfb5b908603e16eb9ed05cf3276046184ac86" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-events-jvm-3.0.1.module">
         <sha256 value="9d89d234d76ea706acf49f61ad2d1615f25cda1e23f70ebf0f6ff339ef2d541b" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2236,11 +2350,17 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-http-cio-jvm" version="3.0.1">
+      <artifact name="ktor-http-cio-jvm-3.0.1.jar">
+        <sha256 value="b8cf16e38a1480ae79c94b7227b8f13dfa8749690c2f3214e223d4cf1999f341" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-http-cio-jvm-3.0.1.module">
         <sha256 value="72979e95ee114becc1531b2a4241501be3e736c7778c41d1f1578fcad78fadf6" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-http-jvm" version="3.0.1">
+      <artifact name="ktor-http-jvm-3.0.1.jar">
+        <sha256 value="e6bed08bcba14bb2cbdeb16eab948ba9b32cbbb07fd465877440dedc9b413dbb" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-http-jvm-3.0.1.module">
         <sha256 value="88b3f7302f9207b9d36dea12580c36df08b590b8d92bce79e4df7acbfc3aa073" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2251,6 +2371,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-io-jvm" version="3.0.1">
+      <artifact name="ktor-io-jvm-3.0.1.jar">
+        <sha256 value="0bd7c3305ff2fa9d4d6e8d9e1881c8c83de17bbc8b3a924ee6a33670d8755fba" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-io-jvm-3.0.1.module">
         <sha256 value="6cbb4cdf6348b276a318eb4245936f9f552a41a675074d7753b92e1d62009867" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2261,6 +2384,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-network-jvm" version="3.0.1">
+      <artifact name="ktor-network-jvm-3.0.1.jar">
+        <sha256 value="b0c2a0a6c3eae708fc7b05d2dc5752d8f074477ac1cc8451ce0dd8a2aeb15896" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-network-jvm-3.0.1.module">
         <sha256 value="ba16fefdaac0dc709a2123aa3d5fbe175db6b40a22f1b9c7dbf31d48a6dfc201" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2271,6 +2397,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-network-tls-jvm" version="3.0.1">
+      <artifact name="ktor-network-tls-jvm-3.0.1.jar">
+        <sha256 value="0e458934ae09a726ca50c7a1b57d7e8b8cf3e0e90d3c0e06ee898edb1beb0240" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-network-tls-jvm-3.0.1.module">
         <sha256 value="92d0b48ba1c4fa9ddcbf8975bbdde52d20d6c1287dc3c8e63325d20f2aaec8d8" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2281,6 +2410,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-serialization-jvm" version="3.0.1">
+      <artifact name="ktor-serialization-jvm-3.0.1.jar">
+        <sha256 value="621ac2567588109915a861822f04389843db9c5f14ab2e098fa7cf1f4d9c06cd" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-serialization-jvm-3.0.1.module">
         <sha256 value="af88d58d5561b9f6e0ee1dadabb36f9a90bfbfb069138876777c9219df774e36" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2291,6 +2423,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-sse-jvm" version="3.0.1">
+      <artifact name="ktor-sse-jvm-3.0.1.jar">
+        <sha256 value="aae92c9d5970622c4c1fa23ecc5fc42afa675ee5556dd58bc561c8d8879ef658" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-sse-jvm-3.0.1.module">
         <sha256 value="c41a54c459050d1692e9ffbca8dad57527ac8a9566b8b86970d05d4dd8f8d349" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2301,6 +2436,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-utils-jvm" version="3.0.1">
+      <artifact name="ktor-utils-jvm-3.0.1.jar">
+        <sha256 value="c1f46f4db57bcb784f6aabca7a9ca28d587a4a7367c4aa36addaab04b57b42bb" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-utils-jvm-3.0.1.module">
         <sha256 value="08202b1c8e7ac8626538da6e0abf5bdc8755629bf7454b1a05e7802203a0fcd0" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2311,6 +2449,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-websocket-serialization-jvm" version="3.0.1">
+      <artifact name="ktor-websocket-serialization-jvm-3.0.1.jar">
+        <sha256 value="e7396576bb951633ae222e5df902b85e57ab8e68d9f05c45c991db13ca534102" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-websocket-serialization-jvm-3.0.1.module">
         <sha256 value="f214854f37234042b7ee7045f79d6fde078552819a820e751b8b77cd92bb10be" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2321,6 +2462,9 @@
       </artifact>
     </component>
     <component group="io.ktor" name="ktor-websockets-jvm" version="3.0.1">
+      <artifact name="ktor-websockets-jvm-3.0.1.jar">
+        <sha256 value="6e13b557e9e6007eaf1c5cc67e7b9dcebff26656d4a3c9afc6660fa0f0af5dcf" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ktor-websockets-jvm-3.0.1.module">
         <sha256 value="64ccd251454e06d1cf95b594a40bd55467664be6874682a2832d7e01beeb4cd1" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2591,6 +2735,9 @@
       </artifact>
     </component>
     <component group="net.java.dev.jna" name="jna" version="5.14.0">
+      <artifact name="jna-5.14.0.jar">
+        <sha256 value="34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="jna-5.14.0.pom">
         <sha256 value="e04e25951501df25adc7b1dcdb6c53373c94897b84d3e14921292763ee07ae3d" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2615,6 +2762,9 @@
       </artifact>
     </component>
     <component group="net.java.dev.jna" name="jna-platform" version="5.14.0">
+      <artifact name="jna-platform-5.14.0.jar">
+        <sha256 value="ae4caceb3840730c2537f9b7fb55a01baba580286b4122951488bcee558c2449" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="jna-platform-5.14.0.pom">
         <sha256 value="6cba0e04f9eecb16486000793bb27e103b0f4d0485e0554e2b4c0aed13d2ed16" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2934,31 +3084,49 @@
       </artifact>
     </component>
     <component group="org.jetbrains" name="annotations" version="23.0.0">
+      <artifact name="annotations-23.0.0.jar">
+        <sha256 value="7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="annotations-23.0.0.pom">
         <sha256 value="c9490f655132328df2cfbcfdf743f53fc3916d6c1d10437175a6ca6e3a67771c" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-common" version="2.8.4">
+      <artifact name="lifecycle-common-2.8.4.jar">
+        <sha256 value="97371119dc9e2604ea78c5433307ff0f1472e8862dd7dfef5cade86f4216edca" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-common-2.8.4.module">
         <sha256 value="a3bc9bde2ffefc8153d52afc580426b38ad6576cae1346bb8c83dbcc506f00f4" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime" version="2.8.4">
+      <artifact name="lifecycle-runtime-2.8.4.jar">
+        <sha256 value="a054f062e29ea9e11b0bfc0e723c8c3261f133ad70bfd7b6498bcb56a6a41711" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-runtime-2.8.4.module">
         <sha256 value="b7fe68ab94b89dc0c5d705a5b64dcb0c3c83a484e298f35f036c797116601ea4" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-compose" version="2.8.4">
+      <artifact name="lifecycle-runtime-compose-2.8.4.jar">
+        <sha256 value="bca0a12c8dfcaf7f7340f6ae78478755ba0aacb5fd026cdaaaed044d1ea2d1d3" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-runtime-compose-2.8.4.module">
         <sha256 value="43b79e342717f2cc7dad0cdd74d51ac2dc316c48668f78df26c21cf0695e103e" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-runtime-compose-desktop" version="2.8.4">
+      <artifact name="lifecycle-runtime-compose-desktop-2.8.4.jar">
+        <sha256 value="c1e51a246e69e237e87d289be08bebd8d406ffe9ff60a125e8f2072db6119966" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-runtime-compose-desktop-2.8.4.module">
         <sha256 value="c79e517607228473758b958891d7124bb09a15946a5c4a1ffb90ef3cffb119f5" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.androidx.lifecycle" name="lifecycle-viewmodel" version="2.8.4">
+      <artifact name="lifecycle-viewmodel-2.8.4.jar">
+        <sha256 value="68544852f766d3224d6c5e0c7c61b83e0d715063af33a26d56ee62688728dfbc" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="lifecycle-viewmodel-2.8.4.module">
         <sha256 value="61d93126c9e2bd3c85a74f97ad815bc618b9039d9b1483b3f4e5e9e80c9cf81c" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -2985,31 +3153,49 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.animation" name="animation" version="1.7.1">
+      <artifact name="animation-1.7.1.jar">
+        <sha256 value="bb27a0ad82b652ab7344c8455038b61cac14c31e82168bdd81fcf9f5aa4bded2" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="animation-1.7.1.module">
         <sha256 value="95ea8d26e4009281dc3e8eb45b205f8f666b426666b518ac49a6a95302a289c3" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.animation" name="animation-core" version="1.7.1">
+      <artifact name="animation-core-1.7.1.jar">
+        <sha256 value="967f34df547c751510e1a79ecf507f2a990fe2ca054c9ec8561108d6bcef4b9f" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="animation-core-1.7.1.module">
         <sha256 value="bf8bbbdcb297358f6d37d8a724e89ff3e90ba7e564036e990395f73b0c448cca" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.animation" name="animation-core-desktop" version="1.7.1">
+      <artifact name="animation-core-desktop-1.7.1.jar">
+        <sha256 value="2b347abf6c48626153a02b70eef6bbe1d3c9527515d6f9f7eceaea3c398533bb" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="animation-core-desktop-1.7.1.module">
         <sha256 value="73bad8809919fc86ec284e6608abfad370ec0633ed6c7595f69b58361f52003f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.animation" name="animation-desktop" version="1.7.1">
+      <artifact name="animation-desktop-1.7.1.jar">
+        <sha256 value="474e6bd2a6ac2362e5dabd780f93b852768640aa16403b0fc505da88177f97b3" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="animation-desktop-1.7.1.module">
         <sha256 value="930d2a962724afe2facfd7982107d80a69068788470a5d55adc0d98f78a3bb06" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.annotation-internal" name="annotation" version="1.7.1">
+      <artifact name="annotation-1.7.1.jar">
+        <sha256 value="b2a83d7c0043709e5375c01e20b28ebee446f3b82aec488b6bacef305396d361" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="annotation-1.7.1.module">
         <sha256 value="381637aa25a0d74245d07a4b8713c38dc501b54fb25af9d61ddc33311f401619" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.collection-internal" name="collection" version="1.7.1">
+      <artifact name="collection-1.7.1.jar">
+        <sha256 value="e3e04cf5d1f27d9ba36c6864835d5351c63738d3d02f615799ddbc5c1d0bfc03" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="collection-1.7.1.module">
         <sha256 value="82c775249bcfdc2d66124f798dc4eb55ff0f15898157081af5fdd08ead39f5d4" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3023,10 +3209,16 @@
       <artifact name="components-resources-android-1.7.1.module">
         <sha256 value="b6197b8e3371de83e988d0ce51dce13e9692c0314e473ea771ff5cce9a69d841" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
+      <artifact name="library-release.aar">
+        <sha256 value="b91af9354dc9274653be45165a30d42e973cd162af2745c3a8f4b022748c31ef" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
     </component>
     <component group="org.jetbrains.compose.components" name="components-resources-desktop" version="1.7.1">
       <artifact name="components-resources-desktop-1.7.1.module">
         <sha256 value="f25308beae7924f1f9f4f920a390921626893f7f5ea15c82df8668e38ba5afae" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="library-desktop-1.7.1.jar">
+        <sha256 value="1584b739e8f1869e4f340519dc984d4a44582a80ef323e655999ddb18dd954c2" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.desktop" name="desktop" version="1.7.1">
@@ -3038,6 +3230,9 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.desktop" name="desktop-jvm" version="1.7.1">
+      <artifact name="desktop-jvm-1.7.1.jar">
+        <sha256 value="62c816073195cc0119dc1d66b178544bdb772ef8bee4879954528c6798b17ebe" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="desktop-jvm-1.7.1.module">
         <sha256 value="58485cb7fd854ce4ce8fc6e38c830ec6a9eda500e4d10971130900dcd745710e" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3048,31 +3243,49 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.foundation" name="foundation" version="1.7.1">
+      <artifact name="foundation-1.7.1.jar">
+        <sha256 value="27cc50df906eaca50b954b3ceb5e97984beeba4e142116ea18bcd3e6de7ee64a" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="foundation-1.7.1.module">
         <sha256 value="4ee75cc857091249996650a0a3e020d0c3a868766d9c1e5976ac9214c8a8b1c2" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.foundation" name="foundation-desktop" version="1.7.1">
+      <artifact name="foundation-desktop-1.7.1.jar">
+        <sha256 value="50df385b328a0ad7a479e690cfe593fbce08ad39ed57916747932956dee07f0b" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="foundation-desktop-1.7.1.module">
         <sha256 value="7b4467c6954973a706da74ce2c8ed37b84655d2c521965971d68026f98814c92" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.foundation" name="foundation-layout" version="1.7.1">
+      <artifact name="foundation-layout-1.7.1.jar">
+        <sha256 value="42b50e2472cd5ee19329b4be1530ce737fd84f94b6de638a897272a5e2bd42e9" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="foundation-layout-1.7.1.module">
         <sha256 value="53bfa9fa7bda589e0db13b728e3a5614f28c2c9e5fbf0f08f3ad8f2b14f584d1" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.foundation" name="foundation-layout-desktop" version="1.7.1">
+      <artifact name="foundation-layout-desktop-1.7.1.jar">
+        <sha256 value="d2c867c13ff6632f9880e67dabab2e930007b008b9b22950fc2cc075008eceb6" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="foundation-layout-desktop-1.7.1.module">
         <sha256 value="69e45480d2d1dccf07773caae60c1d92f4eef4fc45dcaee5b8e836285973b017" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material" name="material" version="1.7.1">
+      <artifact name="material-1.7.1.jar">
+        <sha256 value="969fbe2f448a081c6440e88d28ff0a9fc69311877cf85853c5f9ed73b8d3521b" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material-1.7.1.module">
         <sha256 value="b3cb95bd710077df521a65e804f416389c0e7ca6362b558a37f8958350fa9330" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material" name="material-desktop" version="1.7.1">
+      <artifact name="material-desktop-1.7.1.jar">
+        <sha256 value="c2121336aaaf79473d0c0347546af8d75f510e8a7774c04a903fb3cc697a5633" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material-desktop-1.7.1.module">
         <sha256 value="9c61ad0675d7fde2ad3e1a4885c34db4fe3a20b3e1a07e072afa208f9520240c" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3086,6 +3299,9 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material" name="material-icons-core-desktop" version="1.7.1">
+      <artifact name="material-icons-core-desktop-1.7.1.jar">
+        <sha256 value="bcf6c853b6db2ff148d2d3aad3b7a7ea54d93fc7b42e0afd840eb6daf1a1c681" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material-icons-core-desktop-1.7.1.module">
         <sha256 value="769a8b82f27b8f9a081253d5ee8fd48adb51060acd9c2e87b28cef60c1b6f244" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3099,6 +3315,9 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material" name="material-icons-extended-desktop" version="1.7.1">
+      <artifact name="material-icons-extended-desktop-1.7.1.jar">
+        <sha256 value="dc55d383dca8279e353917e5c5a93d192a95e7ca4f926ee55ee0b4627f99d860" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material-icons-extended-desktop-1.7.1.module">
         <sha256 value="cac2848ac8690066e025f6eb3cd32c0d6aa30552cbf0a4de75be8d168ed3198d" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3112,86 +3331,137 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material" name="material-ripple-desktop" version="1.7.1">
+      <artifact name="material-ripple-desktop-1.7.1.jar">
+        <sha256 value="c5f6bdfb229a1794a838ed1f31f7299a3b516004beffe1a8bcca753aa268be09" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material-ripple-desktop-1.7.1.module">
         <sha256 value="e3be9af24ee9676d1f62728ab780616934b446a7b867dc1554aa81686a5013c8" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material3" name="material3" version="1.7.1">
+      <artifact name="material3-1.7.1.jar">
+        <sha256 value="543a43fe169aaba2850be2099ebae3aa9cea357967066db725d21089fabbba9a" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material3-1.7.1.module">
         <sha256 value="aaf1503461ab07b7a18d85c55dd404692b112aede5d5780ec18c83b0f60d5d44" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.material3" name="material3-desktop" version="1.7.1">
+      <artifact name="material3-desktop-1.7.1.jar">
+        <sha256 value="7642434d7d79bf14886f2f0d1739e0a2e4428effa8a69e57c82b1540c19ace12" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="material3-desktop-1.7.1.module">
         <sha256 value="0fba489dd5c8ff753331967219e2ac1f8b261f73904abd8c6f13d2f256b4c91e" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.runtime" name="runtime" version="1.7.1">
+      <artifact name="runtime-1.7.1.jar">
+        <sha256 value="5c84c3bb1c1b636ae36030a0f98d4629afa29e192a9c78f57f22ce2c8ff6bc96" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="runtime-1.7.1.module">
         <sha256 value="c52294733ce9a8c65839f5560b0e003db8162b7ed3d8ca8de9bfa62cf0334e4f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.runtime" name="runtime-desktop" version="1.7.1">
+      <artifact name="runtime-desktop-1.7.1.jar">
+        <sha256 value="76e3250547b9ca3cb1a49c272933b25cb3bccbc9ba12775dd6161a63d9aa7cf1" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="runtime-desktop-1.7.1.module">
         <sha256 value="332eafe5f0133e9c0ff269feae100c7895fe224628d0551945881fcca06116c1" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.runtime" name="runtime-saveable" version="1.7.1">
+      <artifact name="runtime-saveable-1.7.1.jar">
+        <sha256 value="983c51801678ab9c517f49f987595dfd52ef78968de6da84e6f79762a556b67e" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="runtime-saveable-1.7.1.module">
         <sha256 value="c8350cde5017bd2a16fa02fa77fb0da55d11714c83aa1186cba356726ae3ab6d" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.runtime" name="runtime-saveable-desktop" version="1.7.1">
+      <artifact name="runtime-saveable-desktop-1.7.1.jar">
+        <sha256 value="4306363be90eaabe74b900db4c32ed1f15c7548e5b30a7093c4ee40c436b9b8c" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="runtime-saveable-desktop-1.7.1.module">
         <sha256 value="95b38397e27fb1fe1dbb931f1cbe6a0996517a85934332cd44b4fb390f8f5cb9" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui" version="1.7.1">
+      <artifact name="ui-1.7.1.jar">
+        <sha256 value="c106c0f705717889663555fe4cb7742612bd47b56a128bf7a9f589f24c64cb08" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-1.7.1.module">
         <sha256 value="2e92910c1c59acb063ae6856cf9556c251fda8c0ad46c83a4e46bf7e57a7cdae" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-desktop" version="1.7.1">
+      <artifact name="ui-desktop-1.7.1.jar">
+        <sha256 value="40729b9637eac91fd9ba9d10c4cd2eb328bb3116f8097a5b9d3f071971cea022" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-desktop-1.7.1.module">
         <sha256 value="a42771dbfd22dc6e01c46c245a8e1953463057bfed9b6c7379f82671dc44fc54" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-geometry" version="1.7.1">
+      <artifact name="ui-geometry-1.7.1.jar">
+        <sha256 value="50f2bc004443f4f9ef75f73830e7a5e8ef0f07e54cf5c478a7aab9c5402255b3" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-geometry-1.7.1.module">
         <sha256 value="9a4b7e75fd4b59a332d924544d6501f5e0da55b203c2cc61b387e0d78c935c95" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-geometry-desktop" version="1.7.1">
+      <artifact name="ui-geometry-desktop-1.7.1.jar">
+        <sha256 value="4b86c961c0b4bce7995329fd57d4339ede11cb75d7ec90bc1b9913396addb30f" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-geometry-desktop-1.7.1.module">
         <sha256 value="af14c970a704b6e087001f639c4d6beddbee69de7e1572a5ba7363195e5edbe2" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-graphics" version="1.7.1">
+      <artifact name="ui-graphics-1.7.1.jar">
+        <sha256 value="45677048b83566b38005dcd71fd1767e76f4d705fa020add4fe4596126678a23" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-graphics-1.7.1.module">
         <sha256 value="06981cdcbe4ecaacc35719e9b403b29041e5e78469b3c2f5cdc7cc5075fc0d7b" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-graphics-desktop" version="1.7.1">
+      <artifact name="ui-graphics-desktop-1.7.1.jar">
+        <sha256 value="9109d77cc262f90408169b1ca0ba2d15135b6034e377a80bbf3ec0234954e852" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-graphics-desktop-1.7.1.module">
         <sha256 value="0cf3fc16ec28ba9329d147e7479e119b2bdb8ebfa52f2327e320e51901146a91" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-text" version="1.7.1">
+      <artifact name="ui-text-1.7.1.jar">
+        <sha256 value="8ff9a2b8c93b0287d8fa837d5b0917923168cb97dea1ada1a8d4aa7bb17c9f15" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-text-1.7.1.module">
         <sha256 value="9d88a3d2b90c17e6b81ecffffdae9d7c4cec54c7d655759825ba4967dd2fc863" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-text-desktop" version="1.7.1">
+      <artifact name="ui-text-desktop-1.7.1.jar">
+        <sha256 value="80e07e4ca739f7b6122f63e9a17e6853b947220ecb1180f8dcaf419d0e468996" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-text-desktop-1.7.1.module">
         <sha256 value="3d1ec229353beafdafd1ac214bf54490fbf69e88f067bfcb801681d3b2b66ea5" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-tooling-preview" version="1.7.1">
+      <artifact name="ui-tooling-preview-1.7.1.jar">
+        <sha256 value="1b409141a9ee6ed38e76a8fb8f9cf280030bf45375ba7e07e60b2742039b573e" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-tooling-preview-1.7.1.module">
         <sha256 value="26549ba91a83f7695fa3545aea2887c5d14eb9b8e0a455911145a10c9a1dd7c8" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-tooling-preview-desktop" version="1.7.1">
+      <artifact name="ui-tooling-preview-desktop-1.7.1.jar">
+        <sha256 value="c5cfad0b125e978d915f8b4c38630bc5d548e59fe8a0e838c0cc84283c605943" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-tooling-preview-desktop-1.7.1.module">
         <sha256 value="484215fdacd7901ccf66dd1a165e79ee064fb4ba311bf0201d3b6aa14c165dbf" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3205,21 +3475,33 @@
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-unit" version="1.7.1">
+      <artifact name="ui-unit-1.7.1.jar">
+        <sha256 value="41da5d61c56877b5b5d01e2a2bcb967cbfaf4d45c1a1aa124c0601c7a3de74e7" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-unit-1.7.1.module">
         <sha256 value="903c449b8f2223bba0822bcc594b992e2a82bfaae5c04fc508d28dab88717da0" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-unit-desktop" version="1.7.1">
+      <artifact name="ui-unit-desktop-1.7.1.jar">
+        <sha256 value="598b52e257ed674145694b9790a7383a90fed2ec7154ba09ace4aa983c65b1a2" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-unit-desktop-1.7.1.module">
         <sha256 value="05a70d5d13b9161ae7f585246eb93dee5cba2b55c3f0895fd6645e90a3c23da5" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-util" version="1.7.1">
+      <artifact name="ui-util-1.7.1.jar">
+        <sha256 value="70c28b2b24314b4b7798cab6ab2fafe77b47c92dea22f0fc225fe5c79ac79f76" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-util-1.7.1.module">
         <sha256 value="adacd27697f369f8c5d3468d6fc6724831d33fde5efb9b6f83d85dc3a0170b0f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.ui" name="ui-util-desktop" version="1.7.1">
+      <artifact name="ui-util-desktop-1.7.1.jar">
+        <sha256 value="161dcc73b929da61cee50045e96fb02f1633c36f18a2ef38b5c2c44c38606b52" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="ui-util-desktop-1.7.1.module">
         <sha256 value="df9254df4baa1d2ed0f9cb51fc1c60ad496a36acc48981143c5d4fa87469117b" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3545,6 +3827,9 @@
       </artifact>
     </component>
     <component group="org.jetbrains.kotlin" name="kotlin-stdlib-jdk7" version="1.9.24">
+      <artifact name="kotlin-stdlib-jdk7-1.9.24.jar">
+        <sha256 value="b6699b850ba0789f2e904279cd8bdc7bea9130ffd157cdba001fc7425d8a47b7" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="kotlin-stdlib-jdk7-1.9.24.pom">
         <sha256 value="4586a937d5bcbc3ab3042c0409a1c729614bcba3c7a7296f252d626ee37387d4" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3566,6 +3851,9 @@
       </artifact>
     </component>
     <component group="org.jetbrains.kotlin" name="kotlin-stdlib-jdk8" version="1.9.24">
+      <artifact name="kotlin-stdlib-jdk8-1.9.24.jar">
+        <sha256 value="5b5bbfb3e1184b5e13317c3d42237fa24add443b2e7781961eea334db136adb1" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="kotlin-stdlib-jdk8-1.9.24.pom">
         <sha256 value="06e06def49f96aaf6e5c3ec42836ae59d6e2da6254700914281675679dc9f2a5" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3728,6 +4016,9 @@
       </artifact>
     </component>
     <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-swing" version="1.9.0">
+      <artifact name="kotlinx-coroutines-swing-1.9.0.jar">
+        <sha256 value="ce506d82f3642651a39fc706f3d2928d846772a64c92e749f018d7f0f216826f" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="kotlinx-coroutines-swing-1.9.0.module">
         <sha256 value="6b04c3d5e7b1a4bfe2813fc3039393c4fe5dda7f03d75d703ca23efb79de79c7" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3827,11 +4118,17 @@
       </artifact>
     </component>
     <component group="org.jetbrains.skiko" name="skiko-awt" version="0.8.18">
+      <artifact name="skiko-awt-0.8.18.jar">
+        <sha256 value="637f5de1a208f1368ac51b5a286a4827cec828cd62dda332dc3400b8543e243d" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="skiko-awt-0.8.18.module">
         <sha256 value="c7d24e37e8ff8ece18ece744834171727a2bd4bef3ebf8590653758a7d016e6a" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.skiko" name="skiko-awt-runtime-macos-arm64" version="0.8.18">
+      <artifact name="skiko-awt-runtime-macos-arm64-0.8.18.jar">
+        <sha256 value="0ffb9aeeb3f999d126adce4b919caa58823aa79d478c60fcd62fc650d22517e1" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="skiko-awt-runtime-macos-arm64-0.8.18.pom">
         <sha256 value="3828a04847f1a88d90c63052608c9869fbf97df94efc5f26cf02c7be0e4826f7" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3908,6 +4205,9 @@
       </artifact>
     </component>
     <component group="org.slf4j" name="slf4j-api" version="2.0.16">
+      <artifact name="slf4j-api-2.0.16.jar">
+        <sha256 value="a12578dde1ba00bd9b816d388a0b879928d00bab3c83c240f7013bf4196c579a" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="slf4j-api-2.0.16.pom">
         <sha256 value="b1a00f5b1c4dbe62b805d65d23911a6f77063889d7cb1e86fe8389d6190473f7" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
@@ -3918,6 +4218,9 @@
       </artifact>
     </component>
     <component group="org.slf4j" name="slf4j-nop" version="2.0.16">
+      <artifact name="slf4j-nop-2.0.16.jar">
+        <sha256 value="deca6c04ed35515a0a911fa44c0e836bee92c0c59d2e8fa9bab8ffbc464a9ba7" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
       <artifact name="slf4j-nop-2.0.16.pom">
         <sha256 value="96d538b89508cc781afa1d3334c891519aaaaf5cbcb43a349198fc2a5abb0f1c" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
