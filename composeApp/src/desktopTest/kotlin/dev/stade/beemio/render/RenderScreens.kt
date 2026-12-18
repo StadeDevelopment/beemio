@@ -117,7 +117,7 @@ fun main(args: Array<String>) {
         deviceLabel = "Eren MacBook",
         tor = TorUi(TorPhase.Ready, 100),
         security = SecurityUi(autoLockSeconds = 300, hasDuressPin = false, keyProtection = KeyProtection.MacKeychain),
-        downloadDir = "/Users/eren/Downloads/Beemio",
+        downloadDir = "/Users/Shared/Downloads/Beemio",
         peers = listOf(PeerUi("k1", "Galaxy A56", "BEEM-WWXH-CWS8-4MW9", "android", PairKind.OwnDevice, 1_764_000_000)),
         invite = InviteUi("BEEMIO:P1:" + "A".repeat(160), PairKind.OwnDevice, 4_000_000_000)
     )

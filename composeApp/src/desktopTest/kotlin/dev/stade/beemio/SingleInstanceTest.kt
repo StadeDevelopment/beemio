@@ -15,7 +15,7 @@ class SingleInstanceTest {
         val dir: File = Files.createTempDirectory("beemio-single").toFile()
         val received = CopyOnWriteArrayList<String>()
         assertTrue(SingleInstance.acquireOrForward(dir, emptyList()) { received += it })
-        val paths = listOf("/tmp/a b.txt", "/Users/eren/Fotoğraflar/şehir,1.jpg")
+        val paths = listOf("/tmp/a b.txt", "/Users/Shared/Fotoğraflar/şehir,1.jpg")
         assertFalse(SingleInstance.acquireOrForward(dir, paths) { error("the second launch must not become primary") })
         repeat(50) { if (received.size < 2) Thread.sleep(50) }
         assertEquals(paths, received.toList())
