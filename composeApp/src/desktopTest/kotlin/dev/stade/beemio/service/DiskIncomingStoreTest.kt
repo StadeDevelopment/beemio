@@ -75,8 +75,15 @@ class DiskIncomingStoreTest {
 
     @Test
     fun receivedFilesAreNotExecutable() = runBlocking {
-        val file = store.begin(ByteArray(16), entry("run.sh"))
+        val windows = System.getProperty("os.name").lowercase().contains("windows")
+        val platformStore = if (windows) DiskIncomingStore(crypto, downloads, staging, "windows") else store
+        val file = platformStore.begin(ByteArray(16), entry("run.sh"))
         file.write("echo hi".encodeToByteArray())
-        assertFalse(File(file.commit()).canExecute())
+        val received = File(file.commit())
+        if (windows) {
+            assertEquals("[ZoneTransfer]\r\nZoneId=3\r\n", File(received.path + ":Zone.Identifier").readText())
+        } else {
+            assertFalse(received.canExecute())
+        }
     }
 }

@@ -71,14 +71,18 @@ class DiskIncomingStore(
         override suspend fun commit(): String = withContext(Dispatchers.IO) {
             out.flush()
             out.close()
+            root.mkdirs()
             val canonicalRoot = root.canonicalFile
+            val realRoot = canonicalRoot.toPath().toRealPath()
             var dir = canonicalRoot
             for (segment in entry.segments.dropLast(1)) {
                 dir = File(dir, segment)
                 check(dir.canonicalFile.toPath().startsWith(canonicalRoot.toPath())) { "path escapes the download folder" }
-                if (!dir.exists()) dir.mkdirs()
+                if (!dir.exists()) dir.mkdir()
                 check(dir.isDirectory) { "a file is in the way of a folder" }
+                check(dir.toPath().toRealPath().startsWith(realRoot)) { "path escapes the download folder" }
             }
+            check(dir.toPath().toRealPath().startsWith(realRoot)) { "path escapes the download folder" }
             val temp = File(dir, ".beemio-" + UUID.randomUUID() + ".partial")
             check(temp.canonicalFile.toPath().startsWith(canonicalRoot.toPath())) { "path escapes the download folder" }
             try {
