@@ -172,4 +172,11 @@ jobs:
             exit 1
           fi
           ls -lh dist
-          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          existing="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          for file in dist/*; do
+            if printf '%s\n' "$existing" | grep -Fxq "$(basename "$file")"; then
+              echo "::error::$(basename "$file") is already attached to $TAG; refusing to overwrite it"
+              exit 1
+            fi
+          done
+          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY"
