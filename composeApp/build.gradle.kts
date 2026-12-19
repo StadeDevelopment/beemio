@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.Locale
 import java.util.Properties
 import java.net.URI
 import java.security.MessageDigest
@@ -336,7 +337,7 @@ compose.desktop {
 }
 
 
-val torBundleVersion: String = providers.gradleProperty("tor.bundle.version").getOrElse("15.0.23")
+val torBundleVersion: String = providers.gradleProperty("tor.bundle.version").getOrElse("15.0.26")
 val torDistBase = "https://archive.torproject.org/tor-package-archive/torbrowser"
 
 data class TorPlatform(val key: String, val triple: String, val shaProp: String)
@@ -350,22 +351,43 @@ val torPlatforms = listOf(
 
 val torBinariesRoot = layout.buildDirectory.dir("torBinaries/tor")
 
+val hostTorPlatformKey: String = run {
+    val os = System.getProperty("os.name").lowercase(Locale.ROOT)
+    val arch = System.getProperty("os.arch").lowercase(Locale.ROOT)
+    val osKey = when {
+        "win" in os -> "windows"
+        "mac" in os || "darwin" in os -> "macos"
+        else -> "linux"
+    }
+    val archKey = if (arch == "aarch64" || arch == "arm64") "aarch64" else "x86_64"
+    "$osKey-$archKey"
+}
+
+val packagedTorPlatforms = torPlatforms.filter { it.key == hostTorPlatformKey }
+
 val downloadTorBinaries by tasks.registering {
     group = "tor"
     description = "Downloads and extracts the Tor Expert Bundle for each desktop platform."
     val outRoot = torBinariesRoot
     doNotTrackState("Tor binaries are large external downloads managed via version markers.")
     inputs.property("torVersion", torBundleVersion)
+    inputs.property("torPlatform", hostTorPlatformKey)
     outputs.upToDateWhen {
         val rootDir = outRoot.get().asFile
-        torPlatforms.all { plat ->
-            rootDir.resolve("${plat.key}/.ok-$torBundleVersion").exists()
-        }
+        packagedTorPlatforms.isNotEmpty() &&
+            rootDir.listFiles().orEmpty().map { it.name }.toSet() == packagedTorPlatforms.map { it.key }.toSet() &&
+            packagedTorPlatforms.all { plat ->
+                rootDir.resolve(plat.key).listFiles().orEmpty().filter { it.name.startsWith(".ok-") }.map { it.name } == listOf(".ok-$torBundleVersion")
+            }
     }
     doLast {
+        if (packagedTorPlatforms.isEmpty()) {
+            throw GradleException("No embedded Tor bundle for host platform $hostTorPlatformKey")
+        }
         val rootDir = outRoot.get().asFile
         rootDir.mkdirs()
-        torPlatforms.forEach { plat ->
+        rootDir.listFiles().orEmpty().filter { candidate -> packagedTorPlatforms.none { it.key == candidate.name } }.forEach { it.deleteRecursively() }
+        packagedTorPlatforms.forEach { plat ->
             val targetDir = rootDir.resolve(plat.key)
             val marker = targetDir.resolve(".ok-$torBundleVersion")
             if (marker.exists()) return@forEach
@@ -554,7 +576,9 @@ androidComponents.beforeVariants(androidComponents.selector().withBuildType("rel
 
 dependencies {
     constraints {
-        add("androidMainImplementation", "androidx.autofill:autofill:${libs.versions.androidx.autofill.get()}")
-        add("androidMainImplementation", "androidx.customview:customview:${libs.versions.androidx.customview.get()}")
+        listOf("androidMainImplementation", "androidUnitTestImplementation", "androidInstrumentedTestImplementation").forEach { configuration ->
+            add(configuration, "androidx.autofill:autofill:${libs.versions.androidx.autofill.get()}")
+            add(configuration, "androidx.customview:customview:${libs.versions.androidx.customview.get()}")
+        }
     }
 }

@@ -13,13 +13,17 @@ internal object TorBinaryLoader {
         val torRunDir = File(targetRoot, "bin")
         if (!torRunDir.exists()) torRunDir.mkdirs()
         val markerFile = File(targetRoot, ".extracted")
-        val expectedMarker = bundleVersionMarker()
-        val needsExtract = !markerFile.exists() || markerFile.readText().trim() != expectedMarker
 
         val entries = listResourceEntries(resourcePath)
         if (entries.isEmpty()) {
             error("Embedded Tor binaries missing for platform '$platform' (expected resources at $resourcePath). Did the Gradle task downloadTorBinaries run?")
         }
+        val stamps = entries.filter { it.relativePath.startsWith(".ok-") && '/' !in it.relativePath }.associate { entry ->
+            entry.relativePath to (javaClass.getResourceAsStream("$resourcePath/${entry.relativePath}")?.use { it.readBytes().decodeToString() }
+                ?: error("Resource missing: $resourcePath/${entry.relativePath}"))
+        }
+        val expectedMarker = extractionMarker(platform, stamps)
+        val needsExtract = !markerFile.exists() || markerFile.readText().trim() != expectedMarker
         if (needsExtract) {
             torRunDir.listFiles()?.forEach { it.deleteRecursively() }
             entries.forEach { entry ->
@@ -95,7 +99,11 @@ internal object TorBinaryLoader {
         return "$os-$arch"
     }
 
-    private fun bundleVersionMarker(): String = "v1-${detectPlatformKey()}"
+    internal fun extractionMarker(platform: String, stamps: Map<String, String>): String {
+        check(stamps.size == 1) { "Embedded Tor for $platform must carry exactly one bundle stamp, found ${stamps.size}" }
+        val (name, digest) = stamps.entries.single()
+        return "v2-$platform-${name.removePrefix(".ok-")}-${digest.trim()}"
+    }
 
     private fun locateTorExecutable(dir: File): File? = listOf(
         File(dir, "tor/tor.exe"),
