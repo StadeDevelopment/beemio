@@ -14,6 +14,7 @@ import io.ktor.utils.io.readFully
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -29,13 +30,16 @@ import java.net.InetSocketAddress
 private const val CONNECT_BUDGET_MS = 240_000L
 private const val MAX_CONCURRENT_DIALS = 4
 
+internal val TOR_STARTUP_RETRY_DELAYS_MS = listOf(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L, 60_000L)
+
 class PeerUnreachableException(message: String) : IllegalStateException(message)
 
 class TorTransport(
     private val defaultSocksHost: String = "127.0.0.1",
     private val defaultSocksPort: Int = 9050,
     private val configProvider: () -> String = { "" },
-    private val embedded: EmbeddedTorRuntime? = null
+    private val embedded: EmbeddedTorRuntime? = null,
+    private val startupRetryDelaysMs: List<Long> = TOR_STARTUP_RETRY_DELAYS_MS
 ) : BaseTransport(TransportType.TOR, "Tor") {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + backgroundFailures)
@@ -49,6 +53,8 @@ class TorTransport(
     @Volatile private var socksHost: String = defaultSocksHost
     @Volatile private var socksPort: Int = defaultSocksPort
     @Volatile private var lastRepublishAt: Long = 0L
+    @Volatile private var startupRetry: Job? = null
+    @Volatile private var generation: Long = 0L
 
     override suspend fun start(handler: suspend (Connection) -> Unit) {
         if (embedded != null) {
@@ -97,10 +103,28 @@ class TorTransport(
             }
         }
         scope.launch { runHealthMonitor(handler) }
-        bringUpEmbedded(handler)
+        val started = generation
+        if (!bringUpEmbedded(handler, started)) retryStartup(handler, started)
     }
 
-    private suspend fun bringUpEmbedded(handler: suspend (Connection) -> Unit) {
+    private fun retryStartup(handler: suspend (Connection) -> Unit, started: Long) {
+        startupRetry?.cancel()
+        startupRetry = scope.launch {
+            for ((index, wait) in startupRetryDelaysMs.withIndex()) {
+                val reason = state.value.message
+                state.value = state.value.copy(
+                    available = false, running = false, failed = true,
+                    message = "$reason · retry ${index + 1}/${startupRetryDelaysMs.size} in ${wait / 1000} s"
+                )
+                delay(wait)
+                if (generation != started) return@launch
+                runCatching { embedded?.invalidate() }
+                if (bringUpEmbedded(handler, started)) return@launch
+            }
+        }
+    }
+
+    private suspend fun bringUpEmbedded(handler: suspend (Connection) -> Unit, started: Long = generation): Boolean {
         var boundPort = 0
         var preBoundServer: ServerSocket? = null
         var bindError: String? = null
@@ -115,13 +139,18 @@ class TorTransport(
         val bridgeConfig = parseBridgeConfig(configProvider())
         val ready = runCatching { embedded!!.ensureReady(boundPort, bridgeConfig) }.getOrElse { error ->
             runCatching { preBoundServer?.close() }
+            if (generation != started) return false
             state.value = TransportInfo(
                 type, "Tor", available = false, running = false,
                 message = "failed to start: ${error.message ?: error::class.simpleName}", failed = true
             )
-            return
+            return false
         }
         mutex.withLock {
+            if (generation != started) {
+                runCatching { preBoundServer?.close() }
+                return false
+            }
             socksHost = ready.socksHost
             socksPort = ready.socksPort
             inboundOnion = ready.onionHostname
@@ -142,6 +171,7 @@ class TorTransport(
                 message = describe(listenError)
             )
         }
+        return true
     }
 
     private fun describe(listenError: String? = null): String = buildString {
@@ -234,6 +264,9 @@ class TorTransport(
     }
 
     override suspend fun stop() = mutex.withLock {
+        generation++
+        startupRetry?.cancel()
+        startupRetry = null
         runCatching { inboundServer?.close() }
         inboundServer = null
         runCatching { embedded?.shutdown() }
