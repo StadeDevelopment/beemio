@@ -551,3 +551,10 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
 androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) {
     if (beemioCoreSmoke) it.enable = false
 }
+
+dependencies {
+    constraints {
+        add("androidMainImplementation", "androidx.autofill:autofill:${libs.versions.androidx.autofill.get()}")
+        add("androidMainImplementation", "androidx.customview:customview:${libs.versions.androidx.customview.get()}")
+    }
+}
