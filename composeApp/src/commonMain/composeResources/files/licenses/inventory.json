@@ -1295,7 +1295,6 @@
     "org.jetbrains.compose.components:components-resources-android:1.7.1",
     "org.jetbrains.compose.components:components-resources-desktop:1.7.1",
     "org.jetbrains.compose.components:components-resources:1.7.1",
-    "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.7.1",
     "org.jetbrains.compose.desktop:desktop-jvm:1.7.1",
     "org.jetbrains.compose.desktop:desktop:1.7.1",
     "org.jetbrains.compose.foundation:foundation-desktop:1.7.1",
@@ -1333,7 +1332,11 @@
    ],
    "natives": [],
    "crates": [],
-   "platformModules": []
+   "platformModules": [
+    "org.jetbrains.compose.desktop:desktop-jvm-linux-x64:1.7.1",
+    "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.7.1",
+    "org.jetbrains.compose.desktop:desktop-jvm-windows-x64:1.7.1"
+   ]
   },
   {
    "id": "skiko",

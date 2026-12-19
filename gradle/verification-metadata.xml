@@ -3316,9 +3316,19 @@
         <sha256 value="58485cb7fd854ce4ce8fc6e38c830ec6a9eda500e4d10971130900dcd745710e" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
+    <component group="org.jetbrains.compose.desktop" name="desktop-jvm-linux-x64" version="1.7.1">
+      <artifact name="desktop-jvm-linux-x64-1.7.1.pom">
+        <sha256 value="8f76fb4ef72c823f3753903cd90c8b55191e62d64939d76ef5514bb5b233cf95" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+    </component>
     <component group="org.jetbrains.compose.desktop" name="desktop-jvm-macos-arm64" version="1.7.1">
       <artifact name="desktop-jvm-macos-arm64-1.7.1.pom">
         <sha256 value="1bacb542a9feff34f56577284c8a7e23225097530a4d601b592f7cde59b7acb7" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+    </component>
+    <component group="org.jetbrains.compose.desktop" name="desktop-jvm-windows-x64" version="1.7.1">
+      <artifact name="desktop-jvm-windows-x64-1.7.1.pom">
+        <sha256 value="306cfe157f8e8c3970e645343fbea64cd0e5b862b208fc556b90c6e30e8060a7" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jetbrains.compose.foundation" name="foundation" version="1.7.1">
@@ -4225,12 +4235,28 @@
         <sha256 value="c7d24e37e8ff8ece18ece744834171727a2bd4bef3ebf8590653758a7d016e6a" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
+    <component group="org.jetbrains.skiko" name="skiko-awt-runtime-linux-x64" version="0.8.18">
+      <artifact name="skiko-awt-runtime-linux-x64-0.8.18.pom">
+        <sha256 value="ff93892e07b6c8de5cbe2931a274efe3bbe1ad6e4c1e488c86b6ce53ace5c079" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="skiko-awt-runtime-linux-x64-0.8.18.jar">
+        <sha256 value="8d63d92c66cf94fb6a8b1528090039d7341fa28a506f1df1132b5b4bb4adfdd2" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+    </component>
     <component group="org.jetbrains.skiko" name="skiko-awt-runtime-macos-arm64" version="0.8.18">
       <artifact name="skiko-awt-runtime-macos-arm64-0.8.18.jar">
         <sha256 value="0ffb9aeeb3f999d126adce4b919caa58823aa79d478c60fcd62fc650d22517e1" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
       <artifact name="skiko-awt-runtime-macos-arm64-0.8.18.pom">
         <sha256 value="3828a04847f1a88d90c63052608c9869fbf97df94efc5f26cf02c7be0e4826f7" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+    </component>
+    <component group="org.jetbrains.skiko" name="skiko-awt-runtime-windows-x64" version="0.8.18">
+      <artifact name="skiko-awt-runtime-windows-x64-0.8.18.pom">
+        <sha256 value="cf00d9357bcbe3ced99a17178f7f414cbfb6f033937953133d15dc81722d4f78" origin="BEEMIO_REUSED_EXACT" />
+      </artifact>
+      <artifact name="skiko-awt-runtime-windows-x64-0.8.18.jar">
+        <sha256 value="509f298a3bc7db4aa7d8b8f750b7339bca681c4247051d02790b036cc145c84f" origin="BEEMIO_REUSED_EXACT" />
       </artifact>
     </component>
     <component group="org.jspecify" name="jspecify" version="1.0.0">
