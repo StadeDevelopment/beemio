@@ -34,6 +34,7 @@ import dev.stade.beemio.ui.VaultPhase
 import dev.stade.beemio.ui.i18n.LocalStrings
 import dev.stade.beemio.ui.i18n.TurkishStrings
 import dev.stade.beemio.ui.screens.AboutPage
+import dev.stade.beemio.ui.screens.LicensesPage
 import dev.stade.beemio.ui.screens.DevicesScreen
 import dev.stade.beemio.ui.screens.LockScreen
 import dev.stade.beemio.ui.screens.PairScreen
@@ -123,7 +124,8 @@ fun main(args: Array<String>) {
     )
     val c = FakeController(base)
     render("settings", out) { SettingsScreen(base, c, 0.dp) }
-    render("about", out) { AboutPage(0.dp, base.copy(update = UpdateUi(UpdatePhase.Available("0.2.0", true), autoCheck = true)), c) {} }
+    render("about", out) { AboutPage(0.dp, base.copy(update = UpdateUi(UpdatePhase.Available("0.2.0", true), autoCheck = true)), c, openLicenses = {}) {} }
+    render("licenses", out) { LicensesPage(0.dp) {} }
     render("beam-text", out) {
         BeamScreen(base.copy(sharedText = "https://github.com/StadeDevelopment\nBu bağlantıya bak"), c, 0.dp) {}
     }

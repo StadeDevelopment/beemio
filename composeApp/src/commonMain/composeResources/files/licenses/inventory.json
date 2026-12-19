@@ -1,0 +1,1647 @@
+{
+ "format": 1,
+ "texts": {
+  "apache-2.0.txt": {
+   "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+   "source": "androidx.autofill:autofill:1.3.0 LICENSE.txt"
+  },
+  "bouncycastle/LICENSE.txt": {
+   "sha256": "b0503b35a90bc0bbeb76fa25283df7e3679b26a77fa1a8e0176ff0117ce39dc2",
+   "source": "org.bouncycastle:bcprov-jdk18on:1.84:bcprov-jdk18on-1.84.jar"
+  },
+  "gpl-3.0.txt": {
+   "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "source": "Core 824034e LICENSE"
+  },
+  "jna/AL2.0": {
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+   "source": "net.java.dev.jna:jna:5.18.1:jna-5.18.1.jar"
+  },
+  "jna/LICENSE": {
+   "sha256": "07c938b23950ab7d47a24ef35f9f5da3a05ae164278dc959ad6994135ed59ff1",
+   "source": "net.java.dev.jna:jna:5.18.1:jna-5.18.1.jar"
+  },
+  "mpl-2.0.txt": {
+   "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+   "source": "crates.io cssparser 0.37.0 LICENSE (Mozilla Public License 2.0 full text)"
+  },
+  "rust/aead@0.6.1/LICENSE-APACHE": {
+   "sha256": "b1cf9a3333ca78152b859012cd4a804156e5243e9ca20ad1df7327ba5ea7405c",
+   "source": "crates.io aead@0.6.1 LICENSE-APACHE"
+  },
+  "rust/aead@0.6.1/LICENSE-MIT": {
+   "sha256": "33b32a251d445c5c03a634e64c53314c55540fc367fabdd45d9b6c8f260c028c",
+   "source": "crates.io aead@0.6.1 LICENSE-MIT"
+  },
+  "rust/anyhow@1.0.105/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io anyhow@1.0.105 LICENSE-APACHE"
+  },
+  "rust/anyhow@1.0.105/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io anyhow@1.0.105 LICENSE-MIT"
+  },
+  "rust/argon2@0.6.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io argon2@0.6.0 LICENSE-APACHE"
+  },
+  "rust/argon2@0.6.0/LICENSE-MIT": {
+   "sha256": "57a4d75c1d095bb94754a478f3cd15e60ac66a5c5627d844be01a918eea5fe88",
+   "source": "crates.io argon2@0.6.0 LICENSE-MIT"
+  },
+  "rust/base64ct@1.8.3/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io base64ct@1.8.3 LICENSE-APACHE"
+  },
+  "rust/base64ct@1.8.3/LICENSE-MIT": {
+   "sha256": "2d1c57bff28344b9e698f51063bc8509799cc4c99a4e0cf2aa3f7e7c3e1f9a9d",
+   "source": "crates.io base64ct@1.8.3 LICENSE-MIT"
+  },
+  "rust/bitflags@2.13.2/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io bitflags@2.13.2 LICENSE-APACHE"
+  },
+  "rust/bitflags@2.13.2/LICENSE-MIT": {
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+   "source": "crates.io bitflags@2.13.2 LICENSE-MIT"
+  },
+  "rust/blake2@0.11.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io blake2@0.11.0 LICENSE-APACHE"
+  },
+  "rust/blake2@0.11.0/LICENSE-MIT": {
+   "sha256": "3721e5764ca384059a3521d84c0fb40373894a099d8246fe76bf0d7418041846",
+   "source": "crates.io blake2@0.11.0 LICENSE-MIT"
+  },
+  "rust/block-buffer@0.12.1/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io block-buffer@0.12.1 LICENSE-APACHE"
+  },
+  "rust/block-buffer@0.12.1/LICENSE-MIT": {
+   "sha256": "98181e7249d0c01737645ec982499ce99a0f07eb8f7d625b8840d799d10dbc01",
+   "source": "crates.io block-buffer@0.12.1 LICENSE-MIT"
+  },
+  "rust/bytes@1.12.2/LICENSE": {
+   "sha256": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+   "source": "crates.io bytes@1.12.2 LICENSE"
+  },
+  "rust/camino@1.2.6/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io camino@1.2.6 LICENSE-APACHE"
+  },
+  "rust/camino@1.2.6/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io camino@1.2.6 LICENSE-MIT"
+  },
+  "rust/cargo-platform@0.1.9/LICENSE-APACHE": {
+   "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+   "source": "crates.io cargo-platform@0.1.9 LICENSE-APACHE"
+  },
+  "rust/cargo-platform@0.1.9/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io cargo-platform@0.1.9 LICENSE-MIT"
+  },
+  "rust/cargo_metadata@0.19.2/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io cargo_metadata@0.19.2 LICENSE-MIT"
+  },
+  "rust/cfg-if@1.0.5/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io cfg-if@1.0.5 LICENSE-APACHE"
+  },
+  "rust/cfg-if@1.0.5/LICENSE-MIT": {
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+   "source": "crates.io cfg-if@1.0.5 LICENSE-MIT"
+  },
+  "rust/chacha20@0.10.2/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io chacha20@0.10.2 LICENSE-APACHE"
+  },
+  "rust/chacha20@0.10.2/LICENSE-MIT": {
+   "sha256": "b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0",
+   "source": "crates.io chacha20@0.10.2 LICENSE-MIT"
+  },
+  "rust/chacha20poly1305@0.11.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io chacha20poly1305@0.11.0 LICENSE-APACHE"
+  },
+  "rust/chacha20poly1305@0.11.0/LICENSE-MIT": {
+   "sha256": "b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0",
+   "source": "crates.io chacha20poly1305@0.11.0 LICENSE-MIT"
+  },
+  "rust/cipher@0.5.2/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io cipher@0.5.2 LICENSE-APACHE"
+  },
+  "rust/cipher@0.5.2/LICENSE-MIT": {
+   "sha256": "950d712c518a02fcb7cff96950aee304a1cc5283361712c980ea21e8d6d669a5",
+   "source": "crates.io cipher@0.5.2 LICENSE-MIT"
+  },
+  "rust/cmov@0.5.4/LICENSE-APACHE": {
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "source": "crates.io cmov@0.5.4 LICENSE-APACHE"
+  },
+  "rust/cmov@0.5.4/LICENSE-MIT": {
+   "sha256": "70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9",
+   "source": "crates.io cmov@0.5.4 LICENSE-MIT"
+  },
+  "rust/const-oid@0.10.3/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io const-oid@0.10.3 LICENSE-APACHE"
+  },
+  "rust/const-oid@0.10.3/LICENSE-MIT": {
+   "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
+   "source": "crates.io const-oid@0.10.3 LICENSE-MIT"
+  },
+  "rust/cpufeatures@0.3.1/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io cpufeatures@0.3.1 LICENSE-APACHE"
+  },
+  "rust/cpufeatures@0.3.1/LICENSE-MIT": {
+   "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
+   "source": "crates.io cpufeatures@0.3.1 LICENSE-MIT"
+  },
+  "rust/crypto-common@0.2.2/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io crypto-common@0.2.2 LICENSE-APACHE"
+  },
+  "rust/crypto-common@0.2.2/LICENSE-MIT": {
+   "sha256": "d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963",
+   "source": "crates.io crypto-common@0.2.2 LICENSE-MIT"
+  },
+  "rust/ctutils@0.4.8/LICENSE-APACHE": {
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "source": "crates.io ctutils@0.4.8 LICENSE-APACHE"
+  },
+  "rust/ctutils@0.4.8/LICENSE-MIT": {
+   "sha256": "91585c36e4fb9ab4ca0d3dfac5d66d3c0c62cc51f640a0e1196542daf2267eae",
+   "source": "crates.io ctutils@0.4.8 LICENSE-MIT"
+  },
+  "rust/curve25519-dalek-derive@0.1.1/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io curve25519-dalek-derive@0.1.1 LICENSE-APACHE"
+  },
+  "rust/curve25519-dalek-derive@0.1.1/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io curve25519-dalek-derive@0.1.1 LICENSE-MIT"
+  },
+  "rust/curve25519-dalek@5.1.0/LICENSE": {
+   "sha256": "9a4eec2812a40c48df5d728f1829c7ca081178ff4baad9ba2c5ff424bf656077",
+   "source": "crates.io curve25519-dalek@5.1.0 LICENSE"
+  },
+  "rust/der@0.8.3/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io der@0.8.3 LICENSE-APACHE"
+  },
+  "rust/der@0.8.3/LICENSE-MIT": {
+   "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
+   "source": "crates.io der@0.8.3 LICENSE-MIT"
+  },
+  "rust/digest@0.11.3/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io digest@0.11.3 LICENSE-APACHE"
+  },
+  "rust/digest@0.11.3/LICENSE-MIT": {
+   "sha256": "af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad",
+   "source": "crates.io digest@0.11.3 LICENSE-MIT"
+  },
+  "rust/ed25519-dalek@3.0.0/LICENSE": {
+   "sha256": "7a313964a6e050794d2ad57f4863c11f6bbe055c0ae6ce2cf3b9fc45150bada3",
+   "source": "crates.io ed25519-dalek@3.0.0 LICENSE"
+  },
+  "rust/ed25519@3.0.0/LICENSE-APACHE": {
+   "sha256": "78779d420019e6b4630376af8e86b6b335ee8a2f89ede6e0411e0469a326aaa4",
+   "source": "crates.io ed25519@3.0.0 LICENSE-APACHE"
+  },
+  "rust/ed25519@3.0.0/LICENSE-MIT": {
+   "sha256": "9aa4f92bfcde293ebeca9e2379fa18d1d61f000977da144c7b74c2986c9b6466",
+   "source": "crates.io ed25519@3.0.0 LICENSE-MIT"
+  },
+  "rust/equivalent@1.0.3/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io equivalent@1.0.3 LICENSE-APACHE"
+  },
+  "rust/equivalent@1.0.3/LICENSE-MIT": {
+   "sha256": "7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349",
+   "source": "crates.io equivalent@1.0.3 LICENSE-MIT"
+  },
+  "rust/errno@0.3.15/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io errno@0.3.15 LICENSE-APACHE"
+  },
+  "rust/errno@0.3.15/LICENSE-MIT": {
+   "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2",
+   "source": "crates.io errno@0.3.15 LICENSE-MIT"
+  },
+  "rust/fastrand@2.5.0/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io fastrand@2.5.0 LICENSE-APACHE"
+  },
+  "rust/fastrand@2.5.0/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io fastrand@2.5.0 LICENSE-MIT"
+  },
+  "rust/fs-err@2.11.0/LICENSE-APACHE": {
+   "sha256": "7cfd738c53d61c79f07e348f622bf7707c9084237054d37fbe07788a75f5881c",
+   "source": "crates.io fs-err@2.11.0 LICENSE-APACHE"
+  },
+  "rust/fs-err@2.11.0/LICENSE-MIT": {
+   "sha256": "36516aefdc84c5d5a1e7485425913a22dbda69eb1930c5e84d6ae4972b5194b9",
+   "source": "crates.io fs-err@2.11.0 LICENSE-MIT"
+  },
+  "rust/getrandom@0.4.3/LICENSE-APACHE": {
+   "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
+   "source": "crates.io getrandom@0.4.3 LICENSE-APACHE"
+  },
+  "rust/getrandom@0.4.3/LICENSE-MIT": {
+   "sha256": "523a42c25d245dde9c015f882cec7f4555aad883382a6cf19b4b7d9b2cd5419b",
+   "source": "crates.io getrandom@0.4.3 LICENSE-MIT"
+  },
+  "rust/hashbrown@0.17.2/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io hashbrown@0.17.2 LICENSE-APACHE"
+  },
+  "rust/hashbrown@0.17.2/LICENSE-MIT": {
+   "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2",
+   "source": "crates.io hashbrown@0.17.2 LICENSE-MIT"
+  },
+  "rust/heck@0.5.0/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io heck@0.5.0 LICENSE-APACHE"
+  },
+  "rust/heck@0.5.0/LICENSE-MIT": {
+   "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
+   "source": "crates.io heck@0.5.0 LICENSE-MIT"
+  },
+  "rust/hkdf@0.13.0/LICENSE-APACHE": {
+   "sha256": "59013a5c8d3a19c26a457579105915a5d51bb0c09d579f8cdedf12e4203c3018",
+   "source": "crates.io hkdf@0.13.0 LICENSE-APACHE"
+  },
+  "rust/hkdf@0.13.0/LICENSE-MIT": {
+   "sha256": "d288f9c9b4590446ec18c22ead8f8b5a12a3d4025b68f62dc9015063eb9cca69",
+   "source": "crates.io hkdf@0.13.0 LICENSE-MIT"
+  },
+  "rust/hmac@0.13.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io hmac@0.13.0 LICENSE-APACHE"
+  },
+  "rust/hmac@0.13.0/LICENSE-MIT": {
+   "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba",
+   "source": "crates.io hmac@0.13.0 LICENSE-MIT"
+  },
+  "rust/hybrid-array@0.4.15/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io hybrid-array@0.4.15 LICENSE-APACHE"
+  },
+  "rust/hybrid-array@0.4.15/LICENSE-MIT": {
+   "sha256": "70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9",
+   "source": "crates.io hybrid-array@0.4.15 LICENSE-MIT"
+  },
+  "rust/indexmap@2.14.2/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io indexmap@2.14.2 LICENSE-APACHE"
+  },
+  "rust/indexmap@2.14.2/LICENSE-MIT": {
+   "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055",
+   "source": "crates.io indexmap@2.14.2 LICENSE-MIT"
+  },
+  "rust/inout@0.2.6/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io inout@0.2.6 LICENSE-APACHE"
+  },
+  "rust/inout@0.2.6/LICENSE-MIT": {
+   "sha256": "a07fcacc3c60de4dc0fab10ac9d6aaba7379974e28451c99da7f7df09c25b28c",
+   "source": "crates.io inout@0.2.6 LICENSE-MIT"
+  },
+  "rust/itoa@1.0.19/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io itoa@1.0.19 LICENSE-APACHE"
+  },
+  "rust/itoa@1.0.19/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io itoa@1.0.19 LICENSE-MIT"
+  },
+  "rust/keccak@0.2.2/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io keccak@0.2.2 LICENSE-APACHE"
+  },
+  "rust/keccak@0.2.2/LICENSE-MIT": {
+   "sha256": "8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
+   "source": "crates.io keccak@0.2.2 LICENSE-MIT"
+  },
+  "rust/kem@0.3.0/LICENSE-APACHE": {
+   "sha256": "f25e815326bb6e7efb7baf7eeca7f096cd05bc1af9bb7c408984db61bd69e304",
+   "source": "crates.io kem@0.3.0 LICENSE-APACHE"
+  },
+  "rust/kem@0.3.0/LICENSE-MIT": {
+   "sha256": "d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963",
+   "source": "crates.io kem@0.3.0 LICENSE-MIT"
+  },
+  "rust/libc@0.2.191/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io libc@0.2.191 LICENSE-APACHE"
+  },
+  "rust/libc@0.2.191/LICENSE-MIT": {
+   "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e",
+   "source": "crates.io libc@0.2.191 LICENSE-MIT"
+  },
+  "rust/linux-raw-sys@0.12.1/COPYRIGHT": {
+   "sha256": "3290ae0fbc9ddb77d2239121d710f0bb9d31b3b4744e6d97fe01e652b4c1870b",
+   "source": "crates.io linux-raw-sys@0.12.1 COPYRIGHT"
+  },
+  "rust/linux-raw-sys@0.12.1/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io linux-raw-sys@0.12.1 LICENSE-APACHE"
+  },
+  "rust/linux-raw-sys@0.12.1/LICENSE-Apache-2.0_WITH_LLVM-exception": {
+   "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+   "source": "crates.io linux-raw-sys@0.12.1 LICENSE-Apache-2.0_WITH_LLVM-exception"
+  },
+  "rust/linux-raw-sys@0.12.1/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io linux-raw-sys@0.12.1 LICENSE-MIT"
+  },
+  "rust/memchr@2.8.4/COPYING": {
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+   "source": "crates.io memchr@2.8.4 COPYING"
+  },
+  "rust/memchr@2.8.4/LICENSE-MIT": {
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+   "source": "crates.io memchr@2.8.4 LICENSE-MIT"
+  },
+  "rust/ml-kem@0.3.4/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io ml-kem@0.3.4 LICENSE-APACHE"
+  },
+  "rust/ml-kem@0.3.4/LICENSE-MIT": {
+   "sha256": "d0fb27c23e807f1fc6f506d161984b294a1f05c9888ae31f056d1712685948ad",
+   "source": "crates.io ml-kem@0.3.4 LICENSE-MIT"
+  },
+  "rust/module-lattice@0.2.4/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io module-lattice@0.2.4 LICENSE-APACHE"
+  },
+  "rust/module-lattice@0.2.4/LICENSE-MIT": {
+   "sha256": "d0fb27c23e807f1fc6f506d161984b294a1f05c9888ae31f056d1712685948ad",
+   "source": "crates.io module-lattice@0.2.4 LICENSE-MIT"
+  },
+  "rust/num-traits@0.2.19/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io num-traits@0.2.19 LICENSE-APACHE"
+  },
+  "rust/num-traits@0.2.19/LICENSE-MIT": {
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+   "source": "crates.io num-traits@0.2.19 LICENSE-MIT"
+  },
+  "rust/once_cell@1.21.4/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io once_cell@1.21.4 LICENSE-APACHE"
+  },
+  "rust/once_cell@1.21.4/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io once_cell@1.21.4 LICENSE-MIT"
+  },
+  "rust/pkcs8@0.11.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io pkcs8@0.11.0 LICENSE-APACHE"
+  },
+  "rust/pkcs8@0.11.0/LICENSE-MIT": {
+   "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
+   "source": "crates.io pkcs8@0.11.0 LICENSE-MIT"
+  },
+  "rust/poly1305@0.9.1/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io poly1305@0.9.1 LICENSE-APACHE"
+  },
+  "rust/poly1305@0.9.1/LICENSE-MIT": {
+   "sha256": "b67acfaaf787b346e1d3bf7654b4fabfd20360fdeb4351cc5e9d624147824527",
+   "source": "crates.io poly1305@0.9.1 LICENSE-MIT"
+  },
+  "rust/proc-macro2@1.0.107/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io proc-macro2@1.0.107 LICENSE-APACHE"
+  },
+  "rust/proc-macro2@1.0.107/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io proc-macro2@1.0.107 LICENSE-MIT"
+  },
+  "rust/quote@1.0.47/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io quote@1.0.47 LICENSE-APACHE"
+  },
+  "rust/quote@1.0.47/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io quote@1.0.47 LICENSE-MIT"
+  },
+  "rust/rand_core@0.10.1/COPYRIGHT": {
+   "sha256": "92b81db30f7ab6d693e0af5661a40d273ca1947e891123ed823924192c10cbc7",
+   "source": "crates.io rand_core@0.10.1 COPYRIGHT"
+  },
+  "rust/rand_core@0.10.1/LICENSE-APACHE": {
+   "sha256": "6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51",
+   "source": "crates.io rand_core@0.10.1 LICENSE-APACHE"
+  },
+  "rust/rand_core@0.10.1/LICENSE-MIT": {
+   "sha256": "8b6e9feec03e7c9a5facb26855cecd31662bf989b636bcfe79521bdf8ac863f0",
+   "source": "crates.io rand_core@0.10.1 LICENSE-MIT"
+  },
+  "rust/rustix@1.1.6/COPYRIGHT": {
+   "sha256": "377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9",
+   "source": "crates.io rustix@1.1.6 COPYRIGHT"
+  },
+  "rust/rustix@1.1.6/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io rustix@1.1.6 LICENSE-APACHE"
+  },
+  "rust/rustix@1.1.6/LICENSE-Apache-2.0_WITH_LLVM-exception": {
+   "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+   "source": "crates.io rustix@1.1.6 LICENSE-Apache-2.0_WITH_LLVM-exception"
+  },
+  "rust/rustix@1.1.6/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io rustix@1.1.6 LICENSE-MIT"
+  },
+  "rust/semver@1.0.28/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io semver@1.0.28 LICENSE-APACHE"
+  },
+  "rust/semver@1.0.28/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io semver@1.0.28 LICENSE-MIT"
+  },
+  "rust/serde@1.0.229/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io serde@1.0.229 LICENSE-APACHE"
+  },
+  "rust/serde@1.0.229/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io serde@1.0.229 LICENSE-MIT"
+  },
+  "rust/serde_core@1.0.229/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io serde_core@1.0.229 LICENSE-APACHE"
+  },
+  "rust/serde_core@1.0.229/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io serde_core@1.0.229 LICENSE-MIT"
+  },
+  "rust/serde_derive@1.0.229/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io serde_derive@1.0.229 LICENSE-APACHE"
+  },
+  "rust/serde_derive@1.0.229/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io serde_derive@1.0.229 LICENSE-MIT"
+  },
+  "rust/serde_json@1.0.157/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io serde_json@1.0.157 LICENSE-APACHE"
+  },
+  "rust/serde_json@1.0.157/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io serde_json@1.0.157 LICENSE-MIT"
+  },
+  "rust/serde_spanned@1.1.3/LICENSE-APACHE": {
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+   "source": "crates.io serde_spanned@1.1.3 LICENSE-APACHE"
+  },
+  "rust/serde_spanned@1.1.3/LICENSE-MIT": {
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+   "source": "crates.io serde_spanned@1.1.3 LICENSE-MIT"
+  },
+  "rust/sha2@0.11.1/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io sha2@0.11.1 LICENSE-APACHE"
+  },
+  "rust/sha2@0.11.1/LICENSE-MIT": {
+   "sha256": "831e0f43ad0bf014c1c4fec5767aae470434c1d66d6e671be2d823e729063e25",
+   "source": "crates.io sha2@0.11.1 LICENSE-MIT"
+  },
+  "rust/sha3@0.12.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io sha3@0.12.0 LICENSE-APACHE"
+  },
+  "rust/sha3@0.12.0/LICENSE-MIT": {
+   "sha256": "6462612d92b861384dcd378168a7a0ef3ef28876d3d380d382cb5a3091e360b8",
+   "source": "crates.io sha3@0.12.0 LICENSE-MIT"
+  },
+  "rust/shake@0.1.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io shake@0.1.0 LICENSE-APACHE"
+  },
+  "rust/shake@0.1.0/LICENSE-MIT": {
+   "sha256": "083cb05a34eb9c78faf69aa49674ec30d1eadbdc2042473644992786e6c8249b",
+   "source": "crates.io shake@0.1.0 LICENSE-MIT"
+  },
+  "rust/signature@3.0.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io signature@3.0.0 LICENSE-APACHE"
+  },
+  "rust/signature@3.0.0/LICENSE-MIT": {
+   "sha256": "9aa4f92bfcde293ebeca9e2379fa18d1d61f000977da144c7b74c2986c9b6466",
+   "source": "crates.io signature@3.0.0 LICENSE-MIT"
+  },
+  "rust/siphasher@1.0.4/COPYING": {
+   "sha256": "c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365",
+   "source": "crates.io siphasher@1.0.4 COPYING"
+  },
+  "rust/siphasher@1.0.4/LICENSE-APACHE": {
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "source": "crates.io siphasher@1.0.4 LICENSE-APACHE"
+  },
+  "rust/siphasher@1.0.4/LICENSE-MIT": {
+   "sha256": "f9c4c77baa3828004ee54b8a4f2db2e88ed44a6237a493965bf551fac0fcb62d",
+   "source": "crates.io siphasher@1.0.4 LICENSE-MIT"
+  },
+  "rust/spki@0.8.1/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io spki@0.8.1 LICENSE-APACHE"
+  },
+  "rust/spki@0.8.1/LICENSE-MIT": {
+   "sha256": "57a4d75c1d095bb94754a478f3cd15e60ac66a5c5627d844be01a918eea5fe88",
+   "source": "crates.io spki@0.8.1 LICENSE-MIT"
+  },
+  "rust/sponge-cursor@0.1.0/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io sponge-cursor@0.1.0 LICENSE-APACHE"
+  },
+  "rust/sponge-cursor@0.1.0/LICENSE-MIT": {
+   "sha256": "083cb05a34eb9c78faf69aa49674ec30d1eadbdc2042473644992786e6c8249b",
+   "source": "crates.io sponge-cursor@0.1.0 LICENSE-MIT"
+  },
+  "rust/static_assertions@1.1.0/LICENSE-APACHE": {
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "source": "crates.io static_assertions@1.1.0 LICENSE-APACHE"
+  },
+  "rust/static_assertions@1.1.0/LICENSE-MIT": {
+   "sha256": "ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061",
+   "source": "crates.io static_assertions@1.1.0 LICENSE-MIT"
+  },
+  "rust/subtle@2.6.1/LICENSE": {
+   "sha256": "d1fc1bc0d155df60b2e7705b6b2ae02a05c96f948e1cec6e2fb86360b09f346b",
+   "source": "crates.io subtle@2.6.1 LICENSE"
+  },
+  "rust/syn@2.0.119/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io syn@2.0.119 LICENSE-APACHE"
+  },
+  "rust/syn@2.0.119/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io syn@2.0.119 LICENSE-MIT"
+  },
+  "rust/syn@3.0.10/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io syn@3.0.10 LICENSE-APACHE"
+  },
+  "rust/syn@3.0.10/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io syn@3.0.10 LICENSE-MIT"
+  },
+  "rust/tempfile@3.27.0/LICENSE-APACHE": {
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+   "source": "crates.io tempfile@3.27.0 LICENSE-APACHE"
+  },
+  "rust/tempfile@3.27.0/LICENSE-MIT": {
+   "sha256": "8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36",
+   "source": "crates.io tempfile@3.27.0 LICENSE-MIT"
+  },
+  "rust/thiserror-impl@2.0.21/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io thiserror-impl@2.0.21 LICENSE-APACHE"
+  },
+  "rust/thiserror-impl@2.0.21/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io thiserror-impl@2.0.21 LICENSE-MIT"
+  },
+  "rust/thiserror@2.0.21/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io thiserror@2.0.21 LICENSE-APACHE"
+  },
+  "rust/thiserror@2.0.21/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io thiserror@2.0.21 LICENSE-MIT"
+  },
+  "rust/toml@0.9.12+spec-1.1.0/LICENSE-APACHE": {
+   "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+   "source": "crates.io toml@0.9.12+spec-1.1.0 LICENSE-APACHE"
+  },
+  "rust/toml@0.9.12+spec-1.1.0/LICENSE-MIT": {
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+   "source": "crates.io toml@0.9.12+spec-1.1.0 LICENSE-MIT"
+  },
+  "rust/toml_datetime@0.7.5+spec-1.1.0/LICENSE-APACHE": {
+   "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+   "source": "crates.io toml_datetime@0.7.5+spec-1.1.0 LICENSE-APACHE"
+  },
+  "rust/toml_datetime@0.7.5+spec-1.1.0/LICENSE-MIT": {
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+   "source": "crates.io toml_datetime@0.7.5+spec-1.1.0 LICENSE-MIT"
+  },
+  "rust/toml_parser@1.1.7+spec-1.1.0/LICENSE-APACHE": {
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+   "source": "crates.io toml_parser@1.1.7+spec-1.1.0 LICENSE-APACHE"
+  },
+  "rust/toml_parser@1.1.7+spec-1.1.0/LICENSE-MIT": {
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+   "source": "crates.io toml_parser@1.1.7+spec-1.1.0 LICENSE-MIT"
+  },
+  "rust/toml_writer@1.2.0+spec-1.1.0/LICENSE-APACHE": {
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+   "source": "crates.io toml_writer@1.2.0+spec-1.1.0 LICENSE-APACHE"
+  },
+  "rust/toml_writer@1.2.0+spec-1.1.0/LICENSE-MIT": {
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+   "source": "crates.io toml_writer@1.2.0+spec-1.1.0 LICENSE-MIT"
+  },
+  "rust/typenum@1.20.1/LICENSE": {
+   "sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a",
+   "source": "crates.io typenum@1.20.1 LICENSE"
+  },
+  "rust/typenum@1.20.1/LICENSE-APACHE": {
+   "sha256": "516b24e051bf5630880ebbd55c40a25ce9552ebaf8970a53e8976eb70e522406",
+   "source": "crates.io typenum@1.20.1 LICENSE-APACHE"
+  },
+  "rust/typenum@1.20.1/LICENSE-MIT": {
+   "sha256": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f",
+   "source": "crates.io typenum@1.20.1 LICENSE-MIT"
+  },
+  "rust/unicode-ident@1.0.27/LICENSE-APACHE": {
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+   "source": "crates.io unicode-ident@1.0.27 LICENSE-APACHE"
+  },
+  "rust/unicode-ident@1.0.27/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io unicode-ident@1.0.27 LICENSE-MIT"
+  },
+  "rust/unicode-ident@1.0.27/LICENSE-UNICODE": {
+   "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+   "source": "crates.io unicode-ident@1.0.27 LICENSE-UNICODE"
+  },
+  "rust/universal-hash@0.6.1/LICENSE-APACHE": {
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+   "source": "crates.io universal-hash@0.6.1 LICENSE-APACHE"
+  },
+  "rust/universal-hash@0.6.1/LICENSE-MIT": {
+   "sha256": "efa52eb70a774b62c50cf50f5e57e2625c29d375d09b91132f4f020e47b9944e",
+   "source": "crates.io universal-hash@0.6.1 LICENSE-MIT"
+  },
+  "rust/winnow@0.7.15/LICENSE-MIT": {
+   "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d",
+   "source": "crates.io winnow@0.7.15 LICENSE-MIT"
+  },
+  "rust/winnow@1.0.5/LICENSE-MIT": {
+   "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d",
+   "source": "crates.io winnow@1.0.5 LICENSE-MIT"
+  },
+  "rust/x25519-dalek@3.0.0/LICENSE": {
+   "sha256": "bebc725b8cb1ba1ed1798cb505cf31bf9bce4cbe942baf358b642666ba8186bd",
+   "source": "crates.io x25519-dalek@3.0.0 LICENSE"
+  },
+  "rust/zeroize@1.9.2/LICENSE-APACHE": {
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "source": "crates.io zeroize@1.9.2 LICENSE-APACHE"
+  },
+  "rust/zeroize@1.9.2/LICENSE-MIT": {
+   "sha256": "8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
+   "source": "crates.io zeroize@1.9.2 LICENSE-MIT"
+  },
+  "rust/zmij@1.0.23/LICENSE-MIT": {
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+   "source": "crates.io zmij@1.0.23 LICENSE-MIT"
+  },
+  "slf4j/LICENSE.txt": {
+   "sha256": "4e7f90c86ab51278228bce153122f1d8df30149d13ce9ef524c8444a84c32dcc",
+   "source": "org.slf4j:slf4j-api:2.0.16 LICENSE.txt"
+  },
+  "tor/libevent.txt": {
+   "sha256": "ff02effc9b331edcdac387d198691bfa3e575e7d244ad10cb826aa51ef085670",
+   "source": "Tor Expert Bundle 15.0.26 docs/libevent.txt"
+  },
+  "tor/lyrebird.txt": {
+   "sha256": "2331e6517a15ce87e2a1d2838c314ca1b8f3c7a347ac28d370a7fccdb5964f40",
+   "source": "Tor Expert Bundle 15.0.26 docs/lyrebird.txt"
+  },
+  "tor/openssl.txt": {
+   "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+   "source": "Tor Expert Bundle 15.0.26 docs/openssl.txt"
+  },
+  "tor/tor.txt": {
+   "sha256": "5dc29ea302cc75db6db4a7c88d7b5d4638b4e0f5f1d2e6d21ce71f707470b766",
+   "source": "Tor Expert Bundle 15.0.26 docs/tor.txt"
+  },
+  "tor/zlib.txt": {
+   "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+   "source": "Tor Expert Bundle 15.0.26 docs/zlib.txt"
+  },
+  "tor/zstd-bsd.txt": {
+   "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+   "source": "Tor Expert Bundle 15.0.26 docs/zstd-bsd.txt"
+  },
+  "tor/zstd-gpl2.txt": {
+   "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
+   "source": "Tor Expert Bundle 15.0.26 docs/zstd-gpl2.txt"
+  }
+ },
+ "components": [
+  {
+   "id": "beemio",
+   "name": "Beemio",
+   "license": "GPL-3.0-only",
+   "copyright": "Copyright Stade Development",
+   "source": "https://github.com/StadeDevelopment/beemio",
+   "texts": [
+    "gpl-3.0.txt"
+   ],
+   "modules": [],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "stade-core",
+   "name": "Stade Core 824034e",
+   "license": "GPL-3.0-only",
+   "copyright": "Copyright Stade Development",
+   "source": "https://github.com/StadeDevelopment/stade-core/tree/v27.0.0",
+   "texts": [
+    "gpl-3.0.txt"
+   ],
+   "natives": [
+    "libstade_core_ffi.so"
+   ],
+   "modules": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "uniffi",
+   "name": "UniFFI",
+   "license": "MPL-2.0",
+   "copyright": "Copyright Mozilla Foundation and UniFFI contributors",
+   "source": "https://github.com/mozilla/uniffi-rs",
+   "texts": [
+    "mpl-2.0.txt"
+   ],
+   "crates": [
+    "uniffi@0.31.0",
+    "uniffi_core@0.31.0",
+    "uniffi_internal_macros@0.31.0",
+    "uniffi_macros@0.31.0",
+    "uniffi_meta@0.31.0",
+    "uniffi_pipeline@0.31.0"
+   ],
+   "modules": [],
+   "natives": [],
+   "platformModules": []
+  },
+  {
+   "id": "rust-crates",
+   "name": "Stade Core · Rust crates",
+   "license": "(MIT OR Apache-2.0) AND Unicode-3.0 · Apache-2.0 OR MIT · Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT · BSD-3-Clause · MIT · MIT OR Apache-2.0 · MIT/Apache-2.0 · Unlicense OR MIT",
+   "copyright": "Copyright the authors of each crate, as stated in its license text",
+   "source": "https://crates.io",
+   "modules": [],
+   "natives": [],
+   "crates": [
+    "aead@0.6.1",
+    "anyhow@1.0.105",
+    "argon2@0.6.0",
+    "base64ct@1.8.3",
+    "bitflags@2.13.2",
+    "blake2@0.11.0",
+    "block-buffer@0.12.1",
+    "bytes@1.12.2",
+    "camino@1.2.6",
+    "cargo-platform@0.1.9",
+    "cargo_metadata@0.19.2",
+    "cfg-if@1.0.5",
+    "chacha20@0.10.2",
+    "chacha20poly1305@0.11.0",
+    "cipher@0.5.2",
+    "cmov@0.5.4",
+    "const-oid@0.10.3",
+    "cpufeatures@0.3.1",
+    "crypto-common@0.2.2",
+    "ctutils@0.4.8",
+    "curve25519-dalek-derive@0.1.1",
+    "curve25519-dalek@5.1.0",
+    "der@0.8.3",
+    "digest@0.11.3",
+    "ed25519-dalek@3.0.0",
+    "ed25519@3.0.0",
+    "equivalent@1.0.3",
+    "errno@0.3.15",
+    "fastrand@2.5.0",
+    "fs-err@2.11.0",
+    "getrandom@0.4.3",
+    "hashbrown@0.17.2",
+    "heck@0.5.0",
+    "hkdf@0.13.0",
+    "hmac@0.13.0",
+    "hybrid-array@0.4.15",
+    "indexmap@2.14.2",
+    "inout@0.2.6",
+    "itoa@1.0.19",
+    "keccak@0.2.2",
+    "kem@0.3.0",
+    "libc@0.2.191",
+    "linux-raw-sys@0.12.1",
+    "memchr@2.8.4",
+    "ml-kem@0.3.4",
+    "module-lattice@0.2.4",
+    "num-traits@0.2.19",
+    "once_cell@1.21.4",
+    "pkcs8@0.11.0",
+    "poly1305@0.9.1",
+    "proc-macro2@1.0.107",
+    "quote@1.0.47",
+    "rand_core@0.10.1",
+    "rustix@1.1.6",
+    "semver@1.0.28",
+    "serde@1.0.229",
+    "serde_core@1.0.229",
+    "serde_derive@1.0.229",
+    "serde_json@1.0.157",
+    "serde_spanned@1.1.3",
+    "sha2@0.11.1",
+    "sha3@0.12.0",
+    "shake@0.1.0",
+    "signature@3.0.0",
+    "siphasher@1.0.4",
+    "spki@0.8.1",
+    "sponge-cursor@0.1.0",
+    "static_assertions@1.1.0",
+    "subtle@2.6.1",
+    "syn@2.0.119",
+    "syn@3.0.10",
+    "tempfile@3.27.0",
+    "thiserror-impl@2.0.21",
+    "thiserror@2.0.21",
+    "toml@0.9.12+spec-1.1.0",
+    "toml_datetime@0.7.5+spec-1.1.0",
+    "toml_parser@1.1.7+spec-1.1.0",
+    "toml_writer@1.2.0+spec-1.1.0",
+    "typenum@1.20.1",
+    "unicode-ident@1.0.27",
+    "universal-hash@0.6.1",
+    "winnow@0.7.15",
+    "winnow@1.0.5",
+    "x25519-dalek@3.0.0",
+    "zeroize@1.9.2",
+    "zmij@1.0.23"
+   ],
+   "platformModules": [],
+   "texts": [
+    "rust/aead@0.6.1/LICENSE-APACHE",
+    "rust/aead@0.6.1/LICENSE-MIT",
+    "rust/anyhow@1.0.105/LICENSE-APACHE",
+    "rust/anyhow@1.0.105/LICENSE-MIT",
+    "rust/argon2@0.6.0/LICENSE-APACHE",
+    "rust/argon2@0.6.0/LICENSE-MIT",
+    "rust/base64ct@1.8.3/LICENSE-APACHE",
+    "rust/base64ct@1.8.3/LICENSE-MIT",
+    "rust/bitflags@2.13.2/LICENSE-APACHE",
+    "rust/bitflags@2.13.2/LICENSE-MIT",
+    "rust/blake2@0.11.0/LICENSE-APACHE",
+    "rust/blake2@0.11.0/LICENSE-MIT",
+    "rust/block-buffer@0.12.1/LICENSE-APACHE",
+    "rust/block-buffer@0.12.1/LICENSE-MIT",
+    "rust/bytes@1.12.2/LICENSE",
+    "rust/camino@1.2.6/LICENSE-APACHE",
+    "rust/camino@1.2.6/LICENSE-MIT",
+    "rust/cargo-platform@0.1.9/LICENSE-APACHE",
+    "rust/cargo-platform@0.1.9/LICENSE-MIT",
+    "rust/cargo_metadata@0.19.2/LICENSE-MIT",
+    "rust/cfg-if@1.0.5/LICENSE-APACHE",
+    "rust/cfg-if@1.0.5/LICENSE-MIT",
+    "rust/chacha20@0.10.2/LICENSE-APACHE",
+    "rust/chacha20@0.10.2/LICENSE-MIT",
+    "rust/chacha20poly1305@0.11.0/LICENSE-APACHE",
+    "rust/chacha20poly1305@0.11.0/LICENSE-MIT",
+    "rust/cipher@0.5.2/LICENSE-APACHE",
+    "rust/cipher@0.5.2/LICENSE-MIT",
+    "rust/cmov@0.5.4/LICENSE-APACHE",
+    "rust/cmov@0.5.4/LICENSE-MIT",
+    "rust/const-oid@0.10.3/LICENSE-APACHE",
+    "rust/const-oid@0.10.3/LICENSE-MIT",
+    "rust/cpufeatures@0.3.1/LICENSE-APACHE",
+    "rust/cpufeatures@0.3.1/LICENSE-MIT",
+    "rust/crypto-common@0.2.2/LICENSE-APACHE",
+    "rust/crypto-common@0.2.2/LICENSE-MIT",
+    "rust/ctutils@0.4.8/LICENSE-APACHE",
+    "rust/ctutils@0.4.8/LICENSE-MIT",
+    "rust/curve25519-dalek-derive@0.1.1/LICENSE-APACHE",
+    "rust/curve25519-dalek-derive@0.1.1/LICENSE-MIT",
+    "rust/curve25519-dalek@5.1.0/LICENSE",
+    "rust/der@0.8.3/LICENSE-APACHE",
+    "rust/der@0.8.3/LICENSE-MIT",
+    "rust/digest@0.11.3/LICENSE-APACHE",
+    "rust/digest@0.11.3/LICENSE-MIT",
+    "rust/ed25519-dalek@3.0.0/LICENSE",
+    "rust/ed25519@3.0.0/LICENSE-APACHE",
+    "rust/ed25519@3.0.0/LICENSE-MIT",
+    "rust/equivalent@1.0.3/LICENSE-APACHE",
+    "rust/equivalent@1.0.3/LICENSE-MIT",
+    "rust/errno@0.3.15/LICENSE-APACHE",
+    "rust/errno@0.3.15/LICENSE-MIT",
+    "rust/fastrand@2.5.0/LICENSE-APACHE",
+    "rust/fastrand@2.5.0/LICENSE-MIT",
+    "rust/fs-err@2.11.0/LICENSE-APACHE",
+    "rust/fs-err@2.11.0/LICENSE-MIT",
+    "rust/getrandom@0.4.3/LICENSE-APACHE",
+    "rust/getrandom@0.4.3/LICENSE-MIT",
+    "rust/hashbrown@0.17.2/LICENSE-APACHE",
+    "rust/hashbrown@0.17.2/LICENSE-MIT",
+    "rust/heck@0.5.0/LICENSE-APACHE",
+    "rust/heck@0.5.0/LICENSE-MIT",
+    "rust/hkdf@0.13.0/LICENSE-APACHE",
+    "rust/hkdf@0.13.0/LICENSE-MIT",
+    "rust/hmac@0.13.0/LICENSE-APACHE",
+    "rust/hmac@0.13.0/LICENSE-MIT",
+    "rust/hybrid-array@0.4.15/LICENSE-APACHE",
+    "rust/hybrid-array@0.4.15/LICENSE-MIT",
+    "rust/indexmap@2.14.2/LICENSE-APACHE",
+    "rust/indexmap@2.14.2/LICENSE-MIT",
+    "rust/inout@0.2.6/LICENSE-APACHE",
+    "rust/inout@0.2.6/LICENSE-MIT",
+    "rust/itoa@1.0.19/LICENSE-APACHE",
+    "rust/itoa@1.0.19/LICENSE-MIT",
+    "rust/keccak@0.2.2/LICENSE-APACHE",
+    "rust/keccak@0.2.2/LICENSE-MIT",
+    "rust/kem@0.3.0/LICENSE-APACHE",
+    "rust/kem@0.3.0/LICENSE-MIT",
+    "rust/libc@0.2.191/LICENSE-APACHE",
+    "rust/libc@0.2.191/LICENSE-MIT",
+    "rust/linux-raw-sys@0.12.1/COPYRIGHT",
+    "rust/linux-raw-sys@0.12.1/LICENSE-APACHE",
+    "rust/linux-raw-sys@0.12.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "rust/linux-raw-sys@0.12.1/LICENSE-MIT",
+    "rust/memchr@2.8.4/COPYING",
+    "rust/memchr@2.8.4/LICENSE-MIT",
+    "rust/ml-kem@0.3.4/LICENSE-APACHE",
+    "rust/ml-kem@0.3.4/LICENSE-MIT",
+    "rust/module-lattice@0.2.4/LICENSE-APACHE",
+    "rust/module-lattice@0.2.4/LICENSE-MIT",
+    "rust/num-traits@0.2.19/LICENSE-APACHE",
+    "rust/num-traits@0.2.19/LICENSE-MIT",
+    "rust/once_cell@1.21.4/LICENSE-APACHE",
+    "rust/once_cell@1.21.4/LICENSE-MIT",
+    "rust/pkcs8@0.11.0/LICENSE-APACHE",
+    "rust/pkcs8@0.11.0/LICENSE-MIT",
+    "rust/poly1305@0.9.1/LICENSE-APACHE",
+    "rust/poly1305@0.9.1/LICENSE-MIT",
+    "rust/proc-macro2@1.0.107/LICENSE-APACHE",
+    "rust/proc-macro2@1.0.107/LICENSE-MIT",
+    "rust/quote@1.0.47/LICENSE-APACHE",
+    "rust/quote@1.0.47/LICENSE-MIT",
+    "rust/rand_core@0.10.1/COPYRIGHT",
+    "rust/rand_core@0.10.1/LICENSE-APACHE",
+    "rust/rand_core@0.10.1/LICENSE-MIT",
+    "rust/rustix@1.1.6/COPYRIGHT",
+    "rust/rustix@1.1.6/LICENSE-APACHE",
+    "rust/rustix@1.1.6/LICENSE-Apache-2.0_WITH_LLVM-exception",
+    "rust/rustix@1.1.6/LICENSE-MIT",
+    "rust/semver@1.0.28/LICENSE-APACHE",
+    "rust/semver@1.0.28/LICENSE-MIT",
+    "rust/serde@1.0.229/LICENSE-APACHE",
+    "rust/serde@1.0.229/LICENSE-MIT",
+    "rust/serde_core@1.0.229/LICENSE-APACHE",
+    "rust/serde_core@1.0.229/LICENSE-MIT",
+    "rust/serde_derive@1.0.229/LICENSE-APACHE",
+    "rust/serde_derive@1.0.229/LICENSE-MIT",
+    "rust/serde_json@1.0.157/LICENSE-APACHE",
+    "rust/serde_json@1.0.157/LICENSE-MIT",
+    "rust/serde_spanned@1.1.3/LICENSE-APACHE",
+    "rust/serde_spanned@1.1.3/LICENSE-MIT",
+    "rust/sha2@0.11.1/LICENSE-APACHE",
+    "rust/sha2@0.11.1/LICENSE-MIT",
+    "rust/sha3@0.12.0/LICENSE-APACHE",
+    "rust/sha3@0.12.0/LICENSE-MIT",
+    "rust/shake@0.1.0/LICENSE-APACHE",
+    "rust/shake@0.1.0/LICENSE-MIT",
+    "rust/signature@3.0.0/LICENSE-APACHE",
+    "rust/signature@3.0.0/LICENSE-MIT",
+    "rust/siphasher@1.0.4/COPYING",
+    "rust/siphasher@1.0.4/LICENSE-APACHE",
+    "rust/siphasher@1.0.4/LICENSE-MIT",
+    "rust/spki@0.8.1/LICENSE-APACHE",
+    "rust/spki@0.8.1/LICENSE-MIT",
+    "rust/sponge-cursor@0.1.0/LICENSE-APACHE",
+    "rust/sponge-cursor@0.1.0/LICENSE-MIT",
+    "rust/static_assertions@1.1.0/LICENSE-APACHE",
+    "rust/static_assertions@1.1.0/LICENSE-MIT",
+    "rust/subtle@2.6.1/LICENSE",
+    "rust/syn@2.0.119/LICENSE-APACHE",
+    "rust/syn@2.0.119/LICENSE-MIT",
+    "rust/syn@3.0.10/LICENSE-APACHE",
+    "rust/syn@3.0.10/LICENSE-MIT",
+    "rust/tempfile@3.27.0/LICENSE-APACHE",
+    "rust/tempfile@3.27.0/LICENSE-MIT",
+    "rust/thiserror-impl@2.0.21/LICENSE-APACHE",
+    "rust/thiserror-impl@2.0.21/LICENSE-MIT",
+    "rust/thiserror@2.0.21/LICENSE-APACHE",
+    "rust/thiserror@2.0.21/LICENSE-MIT",
+    "rust/toml@0.9.12+spec-1.1.0/LICENSE-APACHE",
+    "rust/toml@0.9.12+spec-1.1.0/LICENSE-MIT",
+    "rust/toml_datetime@0.7.5+spec-1.1.0/LICENSE-APACHE",
+    "rust/toml_datetime@0.7.5+spec-1.1.0/LICENSE-MIT",
+    "rust/toml_parser@1.1.7+spec-1.1.0/LICENSE-APACHE",
+    "rust/toml_parser@1.1.7+spec-1.1.0/LICENSE-MIT",
+    "rust/toml_writer@1.2.0+spec-1.1.0/LICENSE-APACHE",
+    "rust/toml_writer@1.2.0+spec-1.1.0/LICENSE-MIT",
+    "rust/typenum@1.20.1/LICENSE",
+    "rust/typenum@1.20.1/LICENSE-APACHE",
+    "rust/typenum@1.20.1/LICENSE-MIT",
+    "rust/unicode-ident@1.0.27/LICENSE-APACHE",
+    "rust/unicode-ident@1.0.27/LICENSE-MIT",
+    "rust/unicode-ident@1.0.27/LICENSE-UNICODE",
+    "rust/universal-hash@0.6.1/LICENSE-APACHE",
+    "rust/universal-hash@0.6.1/LICENSE-MIT",
+    "rust/winnow@0.7.15/LICENSE-MIT",
+    "rust/winnow@1.0.5/LICENSE-MIT",
+    "rust/x25519-dalek@3.0.0/LICENSE",
+    "rust/zeroize@1.9.2/LICENSE-APACHE",
+    "rust/zeroize@1.9.2/LICENSE-MIT",
+    "rust/zmij@1.0.23/LICENSE-MIT"
+   ]
+  },
+  {
+   "id": "tor",
+   "name": "Tor 15.0.26",
+   "license": "BSD-3-Clause",
+   "copyright": "Copyright The Tor Project, Inc. and contributors",
+   "source": "https://gitlab.torproject.org/tpo/core/tor",
+   "texts": [
+    "tor/tor.txt"
+   ],
+   "natives": [
+    "libtor.so"
+   ],
+   "modules": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "lyrebird",
+   "name": "lyrebird",
+   "license": "BSD-3-Clause",
+   "copyright": "Copyright The Tor Project, Inc. and contributors",
+   "source": "https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird",
+   "texts": [
+    "tor/lyrebird.txt"
+   ],
+   "natives": [
+    "liblyrebird.so"
+   ],
+   "modules": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "openssl",
+   "name": "OpenSSL",
+   "license": "Apache-2.0",
+   "copyright": "Copyright The OpenSSL Project Authors",
+   "source": "https://github.com/openssl/openssl",
+   "texts": [
+    "tor/openssl.txt"
+   ],
+   "modules": [],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "libevent",
+   "name": "Libevent",
+   "license": "BSD-3-Clause",
+   "copyright": "Copyright Niels Provos, Nick Mathewson and contributors",
+   "source": "https://github.com/libevent/libevent",
+   "texts": [
+    "tor/libevent.txt"
+   ],
+   "modules": [],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "zlib",
+   "name": "zlib",
+   "license": "Zlib",
+   "copyright": "Copyright Jean-loup Gailly and Mark Adler",
+   "source": "https://github.com/madler/zlib",
+   "texts": [
+    "tor/zlib.txt"
+   ],
+   "modules": [],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "zstd",
+   "name": "Zstandard",
+   "license": "BSD-3-Clause OR GPL-2.0-only",
+   "copyright": "Copyright Meta Platforms, Inc. and affiliates",
+   "source": "https://github.com/facebook/zstd",
+   "texts": [
+    "tor/zstd-bsd.txt",
+    "tor/zstd-gpl2.txt"
+   ],
+   "modules": [],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "androidx",
+   "name": "AndroidX",
+   "license": "Apache-2.0",
+   "copyright": "Copyright The Android Open Source Project",
+   "source": "https://android.googlesource.com/platform/frameworks/support",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "natives": [
+    "libandroidx.graphics.path.so",
+    "libimage_processing_util_jni.so"
+   ],
+   "modules": [
+    "androidx.activity:activity-compose:1.9.3",
+    "androidx.activity:activity-ktx:1.9.3",
+    "androidx.activity:activity:1.9.3",
+    "androidx.annotation:annotation-experimental:1.4.1",
+    "androidx.annotation:annotation-jvm:1.8.0",
+    "androidx.annotation:annotation-jvm:1.8.1",
+    "androidx.annotation:annotation:1.8.0",
+    "androidx.annotation:annotation:1.8.1",
+    "androidx.appcompat:appcompat-resources:1.2.0",
+    "androidx.appcompat:appcompat:1.2.0",
+    "androidx.arch.core:core-common:2.2.0",
+    "androidx.arch.core:core-runtime:2.2.0",
+    "androidx.autofill:autofill:1.3.0",
+    "androidx.biometric:biometric:1.1.0",
+    "androidx.camera:camera-camera2:1.4.0",
+    "androidx.camera:camera-core:1.4.0",
+    "androidx.camera:camera-lifecycle:1.4.0",
+    "androidx.camera:camera-video:1.4.0",
+    "androidx.camera:camera-view:1.4.0",
+    "androidx.collection:collection-jvm:1.4.0",
+    "androidx.collection:collection-jvm:1.4.4",
+    "androidx.collection:collection-ktx:1.4.4",
+    "androidx.collection:collection:1.4.0",
+    "androidx.collection:collection:1.4.4",
+    "androidx.compose.animation:animation-android:1.7.5",
+    "androidx.compose.animation:animation-core-android:1.7.5",
+    "androidx.compose.animation:animation-core:1.7.5",
+    "androidx.compose.animation:animation:1.7.5",
+    "androidx.compose.foundation:foundation-android:1.7.5",
+    "androidx.compose.foundation:foundation-layout-android:1.7.5",
+    "androidx.compose.foundation:foundation-layout:1.7.5",
+    "androidx.compose.foundation:foundation:1.7.5",
+    "androidx.compose.material3:material3-android:1.3.1",
+    "androidx.compose.material3:material3:1.3.1",
+    "androidx.compose.material:material-icons-core-android:1.7.5",
+    "androidx.compose.material:material-icons-core:1.7.5",
+    "androidx.compose.material:material-icons-extended-android:1.7.5",
+    "androidx.compose.material:material-icons-extended:1.7.5",
+    "androidx.compose.material:material-ripple-android:1.7.5",
+    "androidx.compose.material:material-ripple:1.7.5",
+    "androidx.compose.runtime:runtime-android:1.7.5",
+    "androidx.compose.runtime:runtime-saveable-android:1.7.5",
+    "androidx.compose.runtime:runtime-saveable:1.7.5",
+    "androidx.compose.runtime:runtime:1.7.5",
+    "androidx.compose.ui:ui-android:1.7.5",
+    "androidx.compose.ui:ui-geometry-android:1.7.5",
+    "androidx.compose.ui:ui-geometry:1.7.5",
+    "androidx.compose.ui:ui-graphics-android:1.7.5",
+    "androidx.compose.ui:ui-graphics:1.7.5",
+    "androidx.compose.ui:ui-text-android:1.7.5",
+    "androidx.compose.ui:ui-text:1.7.5",
+    "androidx.compose.ui:ui-unit-android:1.7.5",
+    "androidx.compose.ui:ui-unit:1.7.5",
+    "androidx.compose.ui:ui-util-android:1.7.5",
+    "androidx.compose.ui:ui-util:1.7.5",
+    "androidx.compose.ui:ui:1.7.5",
+    "androidx.concurrent:concurrent-futures-ktx:1.1.0",
+    "androidx.concurrent:concurrent-futures:1.1.0",
+    "androidx.core:core-ktx:1.13.1",
+    "androidx.core:core:1.13.1",
+    "androidx.cursoradapter:cursoradapter:1.0.0",
+    "androidx.customview:customview-poolingcontainer:1.0.0",
+    "androidx.customview:customview:1.2.0",
+    "androidx.drawerlayout:drawerlayout:1.0.0",
+    "androidx.emoji2:emoji2:1.3.0",
+    "androidx.exifinterface:exifinterface:1.3.2",
+    "androidx.fragment:fragment:1.8.5",
+    "androidx.graphics:graphics-path:1.0.1",
+    "androidx.interpolator:interpolator:1.0.0",
+    "androidx.lifecycle:lifecycle-common-java8:2.8.5",
+    "androidx.lifecycle:lifecycle-common-jvm:2.8.5",
+    "androidx.lifecycle:lifecycle-common:2.8.5",
+    "androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.5",
+    "androidx.lifecycle:lifecycle-livedata-core:2.8.5",
+    "androidx.lifecycle:lifecycle-livedata:2.8.5",
+    "androidx.lifecycle:lifecycle-process:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime-android:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime-compose-android:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime-compose:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime-desktop:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime-ktx:2.8.5",
+    "androidx.lifecycle:lifecycle-runtime:2.8.5",
+    "androidx.lifecycle:lifecycle-viewmodel-android:2.8.5",
+    "androidx.lifecycle:lifecycle-viewmodel-desktop:2.8.5",
+    "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.5",
+    "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.5",
+    "androidx.lifecycle:lifecycle-viewmodel:2.8.5",
+    "androidx.loader:loader:1.0.0",
+    "androidx.profileinstaller:profileinstaller:1.3.1",
+    "androidx.savedstate:savedstate-ktx:1.2.1",
+    "androidx.savedstate:savedstate:1.2.1",
+    "androidx.startup:startup-runtime:1.1.1",
+    "androidx.tracing:tracing-ktx:1.2.0",
+    "androidx.tracing:tracing:1.2.0",
+    "androidx.vectordrawable:vectordrawable-animated:1.1.0",
+    "androidx.vectordrawable:vectordrawable:1.1.0",
+    "androidx.versionedparcelable:versionedparcelable:1.1.1",
+    "androidx.viewpager:viewpager:1.0.0"
+   ],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "compose-multiplatform",
+   "name": "Compose Multiplatform",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and respective authors and developers",
+   "source": "https://github.com/JetBrains/compose-multiplatform-core",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4",
+    "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose-desktop:2.8.4",
+    "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4",
+    "org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4",
+    "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4",
+    "org.jetbrains.compose.animation:animation-core-desktop:1.7.1",
+    "org.jetbrains.compose.animation:animation-core:1.7.1",
+    "org.jetbrains.compose.animation:animation-desktop:1.7.1",
+    "org.jetbrains.compose.animation:animation:1.7.1",
+    "org.jetbrains.compose.annotation-internal:annotation:1.7.1",
+    "org.jetbrains.compose.collection-internal:collection:1.7.1",
+    "org.jetbrains.compose.components:components-resources-android:1.7.1",
+    "org.jetbrains.compose.components:components-resources-desktop:1.7.1",
+    "org.jetbrains.compose.components:components-resources:1.7.1",
+    "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.7.1",
+    "org.jetbrains.compose.desktop:desktop-jvm:1.7.1",
+    "org.jetbrains.compose.desktop:desktop:1.7.1",
+    "org.jetbrains.compose.foundation:foundation-desktop:1.7.1",
+    "org.jetbrains.compose.foundation:foundation-layout-desktop:1.7.1",
+    "org.jetbrains.compose.foundation:foundation-layout:1.7.1",
+    "org.jetbrains.compose.foundation:foundation:1.7.1",
+    "org.jetbrains.compose.material3:material3-desktop:1.7.1",
+    "org.jetbrains.compose.material3:material3:1.7.1",
+    "org.jetbrains.compose.material:material-desktop:1.7.1",
+    "org.jetbrains.compose.material:material-icons-core-desktop:1.7.1",
+    "org.jetbrains.compose.material:material-icons-core:1.7.1",
+    "org.jetbrains.compose.material:material-icons-extended-desktop:1.7.1",
+    "org.jetbrains.compose.material:material-icons-extended:1.7.1",
+    "org.jetbrains.compose.material:material-ripple-desktop:1.7.1",
+    "org.jetbrains.compose.material:material-ripple:1.7.1",
+    "org.jetbrains.compose.material:material:1.7.1",
+    "org.jetbrains.compose.runtime:runtime-desktop:1.7.1",
+    "org.jetbrains.compose.runtime:runtime-saveable-desktop:1.7.1",
+    "org.jetbrains.compose.runtime:runtime-saveable:1.7.1",
+    "org.jetbrains.compose.runtime:runtime:1.7.1",
+    "org.jetbrains.compose.ui:ui-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-geometry-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-geometry:1.7.1",
+    "org.jetbrains.compose.ui:ui-graphics-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-graphics:1.7.1",
+    "org.jetbrains.compose.ui:ui-text-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-text:1.7.1",
+    "org.jetbrains.compose.ui:ui-tooling-preview-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-tooling-preview:1.7.1",
+    "org.jetbrains.compose.ui:ui-unit-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-unit:1.7.1",
+    "org.jetbrains.compose.ui:ui-util-desktop:1.7.1",
+    "org.jetbrains.compose.ui:ui-util:1.7.1",
+    "org.jetbrains.compose.ui:ui:1.7.1"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "skiko",
+   "name": "Skiko",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and respective authors and developers",
+   "source": "https://github.com/JetBrains/skiko",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.skiko:skiko-awt:0.8.18",
+    "org.jetbrains.skiko:skiko:0.8.18"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": [
+    "org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.8.18",
+    "org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.8.18",
+    "org.jetbrains.skiko:skiko-awt-runtime-windows-x64:0.8.18"
+   ]
+  },
+  {
+   "id": "kotlin",
+   "name": "Kotlin standard library",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and Kotlin Programming Language contributors",
+   "source": "https://github.com/JetBrains/kotlin",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24",
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24",
+    "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "kotlinx-coroutines",
+   "name": "kotlinx.coroutines",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and contributors",
+   "source": "https://github.com/Kotlin/kotlinx.coroutines",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.9.0",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.9.0",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "kotlinx-serialization",
+   "name": "kotlinx.serialization",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and contributors",
+   "source": "https://github.com/Kotlin/kotlinx.serialization",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.7.3",
+    "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+    "org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.7.3",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "kotlinx-datetime",
+   "name": "kotlinx-datetime",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and contributors",
+   "source": "https://github.com/Kotlin/kotlinx-datetime",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.6.1",
+    "org.jetbrains.kotlinx:kotlinx-datetime:0.6.1"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "kotlinx-io",
+   "name": "kotlinx-io",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and contributors",
+   "source": "https://github.com/Kotlin/kotlinx-io",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.5.4",
+    "org.jetbrains.kotlinx:kotlinx-io-bytestring:0.5.4",
+    "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.5.4",
+    "org.jetbrains.kotlinx:kotlinx-io-core:0.5.4"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "atomicfu",
+   "name": "AtomicFU",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and contributors",
+   "source": "https://github.com/Kotlin/kotlinx-atomicfu",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains.kotlinx:atomicfu-jvm:0.23.2",
+    "org.jetbrains.kotlinx:atomicfu:0.23.2"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "jetbrains-annotations",
+   "name": "JetBrains Java Annotations",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o.",
+   "source": "https://github.com/JetBrains/java-annotations",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jetbrains:annotations:23.0.0"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "ktor",
+   "name": "Ktor",
+   "license": "Apache-2.0",
+   "copyright": "Copyright JetBrains s.r.o. and contributors",
+   "source": "https://github.com/ktorio/ktor",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "io.ktor:ktor-client-cio-jvm:3.0.1",
+    "io.ktor:ktor-client-cio:3.0.1",
+    "io.ktor:ktor-client-core-jvm:3.0.1",
+    "io.ktor:ktor-client-core:3.0.1",
+    "io.ktor:ktor-events-jvm:3.0.1",
+    "io.ktor:ktor-events:3.0.1",
+    "io.ktor:ktor-http-cio-jvm:3.0.1",
+    "io.ktor:ktor-http-cio:3.0.1",
+    "io.ktor:ktor-http-jvm:3.0.1",
+    "io.ktor:ktor-http:3.0.1",
+    "io.ktor:ktor-io-jvm:3.0.1",
+    "io.ktor:ktor-io:3.0.1",
+    "io.ktor:ktor-network-jvm:3.0.1",
+    "io.ktor:ktor-network-tls-jvm:3.0.1",
+    "io.ktor:ktor-network-tls:3.0.1",
+    "io.ktor:ktor-network:3.0.1",
+    "io.ktor:ktor-serialization-jvm:3.0.1",
+    "io.ktor:ktor-serialization:3.0.1",
+    "io.ktor:ktor-sse-jvm:3.0.1",
+    "io.ktor:ktor-sse:3.0.1",
+    "io.ktor:ktor-utils-jvm:3.0.1",
+    "io.ktor:ktor-utils:3.0.1",
+    "io.ktor:ktor-websocket-serialization-jvm:3.0.1",
+    "io.ktor:ktor-websocket-serialization:3.0.1",
+    "io.ktor:ktor-websockets-jvm:3.0.1",
+    "io.ktor:ktor-websockets:3.0.1"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "zxing",
+   "name": "ZXing",
+   "license": "Apache-2.0",
+   "copyright": "Copyright ZXing authors",
+   "source": "https://github.com/zxing/zxing",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "com.google.zxing:core:3.5.3"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "guava",
+   "name": "Guava ListenableFuture",
+   "license": "Apache-2.0",
+   "copyright": "Copyright The Guava Authors",
+   "source": "https://github.com/google/guava",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "com.google.guava:listenablefuture:1.0"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "auto-value",
+   "name": "AutoValue annotations",
+   "license": "Apache-2.0",
+   "copyright": "Copyright Google LLC",
+   "source": "https://github.com/google/auto",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "com.google.auto.value:auto-value-annotations:1.6.3"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "jspecify",
+   "name": "JSpecify",
+   "license": "Apache-2.0",
+   "copyright": "Copyright The JSpecify Authors",
+   "source": "https://github.com/jspecify/jspecify",
+   "texts": [
+    "apache-2.0.txt"
+   ],
+   "modules": [
+    "org.jspecify:jspecify:1.0.0"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "jna",
+   "name": "Java Native Access",
+   "license": "Apache-2.0 OR LGPL-2.1-or-later",
+   "copyright": "Copyright JNA authors",
+   "source": "https://github.com/java-native-access/jna",
+   "texts": [
+    "jna/LICENSE",
+    "jna/AL2.0"
+   ],
+   "natives": [
+    "libjnidispatch.so"
+   ],
+   "modules": [
+    "net.java.dev.jna:jna-platform:5.14.0",
+    "net.java.dev.jna:jna:5.14.0",
+    "net.java.dev.jna:jna:5.18.1"
+   ],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "bouncycastle",
+   "name": "Bouncy Castle",
+   "license": "MIT",
+   "copyright": "Copyright The Legion of the Bouncy Castle Inc.",
+   "source": "https://github.com/bcgit/bc-java",
+   "texts": [
+    "bouncycastle/LICENSE.txt"
+   ],
+   "modules": [
+    "org.bouncycastle:bcprov-jdk18on:1.84"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  },
+  {
+   "id": "slf4j",
+   "name": "SLF4J",
+   "license": "MIT",
+   "copyright": "Copyright QOS.ch Sarl",
+   "source": "https://github.com/qos-ch/slf4j",
+   "texts": [
+    "slf4j/LICENSE.txt"
+   ],
+   "modules": [
+    "org.slf4j:slf4j-api:2.0.16",
+    "org.slf4j:slf4j-nop:2.0.16"
+   ],
+   "natives": [],
+   "crates": [],
+   "platformModules": []
+  }
+ ]
+}

@@ -109,7 +109,7 @@ import dev.stade.beemio.ui.i18n.localeDisplayName
 import dev.stade.beemio.ui.theme.BeemioMark
 import kotlinx.coroutines.delay
 
-private enum class Page { Main, Theme, Language, Network, Security, AutoLock, About, ChangePin, SetDuress }
+private enum class Page { Main, Theme, Language, Network, Security, AutoLock, About, Licenses, ChangePin, SetDuress }
 
 @Composable
 fun SettingsScreen(state: BeemUiState, controller: BeemController, bottomPadding: Dp) {
@@ -117,6 +117,7 @@ fun SettingsScreen(state: BeemUiState, controller: BeemController, bottomPadding
     SystemBackHandler(enabled = page != Page.Main) {
         page = when (page) {
             Page.AutoLock, Page.ChangePin, Page.SetDuress -> Page.Security
+            Page.Licenses -> Page.About
             else -> Page.Main
         }
     }
@@ -128,7 +129,8 @@ fun SettingsScreen(state: BeemUiState, controller: BeemController, bottomPadding
             Page.Network -> NetworkPage(state, controller, bottomPadding) { page = Page.Main }
             Page.Security -> SecurityPage(state, controller, bottomPadding, open = { page = it }) { page = Page.Main }
             Page.AutoLock -> AutoLockPage(state, controller, bottomPadding) { page = Page.Security }
-            Page.About -> AboutPage(bottomPadding, state, controller) { page = Page.Main }
+            Page.About -> AboutPage(bottomPadding, state, controller, openLicenses = { page = Page.Licenses }) { page = Page.Main }
+            Page.Licenses -> LicensesPage(bottomPadding) { page = Page.About }
             Page.ChangePin -> PinSetupScreen(
                 PinSetupMode.Change, controller, state.security.scrambledPad,
                 onDone = { page = Page.Security }, onCancel = { page = Page.Security }
@@ -505,7 +507,7 @@ private val socialLinks = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AboutPage(bottomPadding: Dp, state: BeemUiState, controller: BeemController, onBack: () -> Unit) {
+internal fun AboutPage(bottomPadding: Dp, state: BeemUiState, controller: BeemController, openLicenses: () -> Unit, onBack: () -> Unit) {
     val strings = LocalStrings.current
     val uriHandler = LocalUriHandler.current
     Column(Modifier.fillMaxSize()) {
@@ -524,6 +526,14 @@ internal fun AboutPage(bottomPadding: Dp, state: BeemUiState, controller: BeemCo
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 32.dp)) {
             item { AboutHeader() }
             item { UpdatesSection(state.update, controller) }
+            item {
+                SettingsSpacer()
+                SettingsGroup {
+                    row {
+                        NavigationSettingsRow(Icons.Filled.Info, strings.licenses.title, strings.licenses.subtitle) { openLicenses() }
+                    }
+                }
+            }
             item {
                 Text(
                     strings.aboutFollowUs.upperFor(UiSettings.locale.value),

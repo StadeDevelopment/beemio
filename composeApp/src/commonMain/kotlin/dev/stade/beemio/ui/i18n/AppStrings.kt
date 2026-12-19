@@ -240,6 +240,7 @@ data class AppStrings(
     val protocolLine: String,
     val madeBy: String,
     val more: MoreStrings,
+    val licenses: LicenseStrings,
 )
 
 data class MoreStrings(
@@ -549,6 +550,7 @@ val EnglishStrings = AppStrings(
     protocolLine = "Stade Core · X25519 + ML-KEM-768 · Ed25519 + ML-DSA-65 · ChaCha20-Poly1305",
     madeBy = "Made by Stade Development",
     more = EnglishMore,
+    licenses = EnglishLicenses,
 )
 
 val TurkishStrings = EnglishStrings.copy(
@@ -782,6 +784,7 @@ val TurkishStrings = EnglishStrings.copy(
     version = "Sürüm",
     madeBy = "Stade Development tarafından geliştirildi",
     more = TurkishMore,
+    licenses = TurkishLicenses,
 )
 
 val LocalStrings = staticCompositionLocalOf { EnglishStrings }

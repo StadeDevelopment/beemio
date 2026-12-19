@@ -582,3 +582,64 @@ dependencies {
         }
     }
 }
+
+compose.resources {
+    packageOfResClass = "dev.stade.beemio.resources"
+    publicResClass = false
+    generateResClass = always
+}
+
+val licenseInventoryDirectory = layout.projectDirectory.dir("src/commonMain/composeResources/files/licenses")
+
+val verifyLicenseInventory by tasks.registering {
+    group = "verification"
+    description = "Fails when the shipped license inventory differs from the resolved runtime components or its own text files."
+    val inventoryRoot = licenseInventoryDirectory.asFile
+    val androidRuntime = configurations.named("releaseRuntimeClasspath")
+    val desktopRuntime = configurations.named("desktopRuntimeClasspath")
+    inputs.dir(inventoryRoot)
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val inventory = groovy.json.JsonSlurper().parse(inventoryRoot.resolve("inventory.json")) as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val texts = inventory["texts"] as Map<String, Map<String, String>>
+        @Suppress("UNCHECKED_CAST")
+        val components = inventory["components"] as List<Map<String, Any?>>
+        val problems = mutableListOf<String>()
+        fun strings(component: Map<String, Any?>, key: String): List<String> {
+            @Suppress("UNCHECKED_CAST")
+            return (component[key] as List<String>?).orEmpty()
+        }
+        val listed = components.flatMap { strings(it, "modules") }.toSet()
+        val platform = components.flatMap { strings(it, "platformModules") }.toSet()
+        val resolved = listOf(androidRuntime.get(), desktopRuntime.get()).flatMap { configuration ->
+            configuration.incoming.resolutionResult.allComponents.mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+                .map { "${it.group}:${it.module}:${it.version}" }
+        }.toSet()
+        (resolved - listed - platform).sorted().forEach { problems += "runtime component missing from the license inventory: $it" }
+        (listed - resolved).sorted().forEach { problems += "license inventory lists a component that is not shipped: $it" }
+        val referenced = components.flatMap { strings(it, "texts") }.toSet()
+        (referenced - texts.keys).sorted().forEach { problems += "component refers to an unknown text: $it" }
+        (texts.keys - referenced).sorted().forEach { problems += "license text is not used by any component: $it" }
+        val textRoot = inventoryRoot.resolve("texts")
+        val present = textRoot.walkTopDown().filter { it.isFile }.map { it.relativeTo(textRoot).invariantSeparatorsPath }.toSet()
+        (present - texts.keys).sorted().forEach { problems += "unlisted file in the license texts: $it" }
+        texts.forEach { (path, record) ->
+            val file = textRoot.resolve(path)
+            if (!file.isFile) {
+                problems += "listed license text is missing: $path"
+            } else {
+                val actual = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+                if (actual != record["sha256"]) problems += "license text digest differs: $path"
+            }
+        }
+        val extra = inventoryRoot.listFiles().orEmpty().map { it.name }.toSet() - setOf("inventory.json", "texts")
+        extra.sorted().forEach { problems += "unexpected file in the license inventory: $it" }
+        if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" || it.name == "check" || it.name.startsWith("package") }.configureEach {
+    dependsOn(verifyLicenseInventory)
+}
+
