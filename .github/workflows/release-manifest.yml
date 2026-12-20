@@ -1,0 +1,132 @@
+name: Release Manifest
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Draft release tag (e.g. v27.0.0)"
+        required: true
+        type: string
+      assets:
+        description: "Space separated sha256:name pairs of every verified asset already attached to the draft release"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-manifest
+  cancel-in-progress: false
+
+jobs:
+  sign-manifest:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ inputs.tag }}
+      ASSETS: ${{ inputs.assets }}
+      CORE_COMMIT: 21da6cfe459b8dffbc21d7d9aa261036820a5a00
+      CORE_TREE: 81c49e40b64ea2940d5a33cfa760cb4e4cd9da48
+      CORE_CARGO_LOCK_SHA256: 12dc859a4546ad59b7305c04e2636af9bb0eeb6908aae011a6af1272b852f961
+      CORE_BINDINGS_SHA256: 1c9e44117e19ac7e7532630300dcb2b062d51cbb0b0c9303b389cf0993b47976
+      CORE_LOADER_SHA256: aef1b72303384b110fba0b6be6595a8f630ecac7cb517936a49547de8d7a6625
+      CORE_REVISION: 824034e47f7a1c3993df8bed11c21a822aa5b980
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require an unpublished draft without a manifest
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = "true"
+          test -z "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -x -e beemio-release.txt -e beemio-release.sig || true)"
+
+      - name: Check out the tagged source
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: beemio
+          persist-credentials: false
+
+      - name: Check out the published Stade Core source
+        uses: actions/checkout@v4
+        with:
+          repository: StadeDevelopment/stade-core
+          ref: 21da6cfe459b8dffbc21d7d9aa261036820a5a00
+          path: stade-core
+          persist-credentials: false
+
+      - name: Verify the tag and the Core tree
+        run: |
+          set -euo pipefail
+          test "$(git -C beemio rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          test "$(git -C stade-core rev-parse HEAD)" = "$CORE_COMMIT"
+          test "$(git -C stade-core rev-parse 'HEAD^{tree}')" = "$CORE_TREE"
+          test "$(sha256sum stade-core/Cargo.lock | cut -d' ' -f1)" = "$CORE_CARGO_LOCK_SHA256"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Rust 1.98.1
+        run: rustup toolchain install 1.98.1 --profile minimal --no-self-update
+
+      - name: Build the Stade Core Kotlin bindings
+        working-directory: stade-core
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/stade-core/target
+          SOURCE_DATE_EPOCH: "1780000000"
+        run: |
+          set -euo pipefail
+          cargo +1.98.1 build --release --locked -p stade-core-ffi --features bindgen
+          target/release/stade-core-bindgen generate --metadata-no-deps --no-format --language kotlin --out-dir target/generated/kotlin target/release/libstade_core_ffi.so
+          cp kotlin/PackagedCoreNative.kt target/generated/kotlin/dev/stade/core/PackagedCoreNative.kt
+          test "$(sha256sum target/generated/kotlin/dev/stade/core/stade_core_ffi.kt | cut -d' ' -f1)" = "$CORE_BINDINGS_SHA256"
+          test "$(sha256sum target/generated/kotlin/dev/stade/core/PackagedCoreNative.kt | cut -d' ' -f1)" = "$CORE_LOADER_SHA256"
+          printf '%s\n' "revision=$CORE_REVISION" "rust=$(rustc +1.98.1 --version)" "uniffi=0.31.0" \
+            "library_sha256=$(sha256sum target/release/libstade_core_ffi.so | cut -d' ' -f1)" \
+            "bindings_sha256=$CORE_BINDINGS_SHA256" "loader_sha256=$CORE_LOADER_SHA256" \
+            "cargo_lock_sha256=$CORE_CARGO_LOCK_SHA256" > target/kotlin-provenance.properties
+
+      - name: Download exactly the verified assets of the draft
+        run: |
+          set -euo pipefail
+          mkdir dist
+          : > expected.sha256
+          for pair in $ASSETS; do
+            digest="${pair%%:*}"
+            name="${pair#*:}"
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$name" =~ ^[A-Za-z0-9._+-]+$ ]]
+            printf '%s  %s\n' "$digest" "$name" >> expected.sha256
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist --pattern "$name"
+          done
+          test -s expected.sha256
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort)" = "$(cut -d' ' -f3 expected.sha256 | sort)"
+          test "$(ls dist | sort)" = "$(cut -d' ' -f3 expected.sha256 | sort)"
+          (cd dist && sha256sum -c ../expected.sha256)
+
+      - name: Sign and verify the release manifest
+        working-directory: beemio
+        env:
+          BEEMIO_RELEASE_KEY: ${{ secrets.BEEMIO_RELEASE_KEY }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          chmod +x gradlew
+          ./gradlew :composeApp:releaseTool -x downloadTorBinaries "-PstadeCoreSdkDir=$GITHUB_WORKSPACE/stade-core/target" "-PreleaseArgs=sign $VERSION $GITHUB_WORKSPACE/dist"
+          ./gradlew :composeApp:releaseTool -x downloadTorBinaries "-PstadeCoreSdkDir=$GITHUB_WORKSPACE/stade-core/target" "-PreleaseArgs=verify $GITHUB_WORKSPACE/dist"
+          (cd "$GITHUB_WORKSPACE/dist" && sha256sum -c ../expected.sha256)
+          cat "$GITHUB_WORKSPACE/dist/beemio-release.txt"
+
+      - name: Attach the manifest without replacing any asset
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = "true"
+          test -z "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -x -e beemio-release.txt -e beemio-release.sig || true)"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/beemio-release.txt dist/beemio-release.sig
+          sha256sum dist/beemio-release.txt dist/beemio-release.sig
