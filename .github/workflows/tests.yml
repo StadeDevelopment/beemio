@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,15 +12,61 @@ permissions:
 jobs:
   desktop-tests:
     runs-on: ubuntu-latest
+    env:
+      CORE_COMMIT: 21da6cfe459b8dffbc21d7d9aa261036820a5a00
+      CORE_TREE: 81c49e40b64ea2940d5a33cfa760cb4e4cd9da48
+      CORE_CARGO_LOCK_SHA256: 12dc859a4546ad59b7305c04e2636af9bb0eeb6908aae011a6af1272b852f961
+      CORE_BINDINGS_SHA256: 1c9e44117e19ac7e7532630300dcb2b062d51cbb0b0c9303b389cf0993b47976
+      CORE_LOADER_SHA256: aef1b72303384b110fba0b6be6595a8f630ecac7cb517936a49547de8d7a6625
+      CORE_REVISION: 824034e47f7a1c3993df8bed11c21a822aa5b980
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check out the published Stade Core source
+        uses: actions/checkout@v4
+        with:
+          repository: StadeDevelopment/stade-core
+          ref: ${{ env.CORE_COMMIT }}
+          path: .stade-core
+          persist-credentials: false
+
+      - name: Verify the Core source
+        run: |
+          set -euo pipefail
+          test "$(git -C .stade-core rev-parse HEAD)" = "$CORE_COMMIT"
+          test "$(git -C .stade-core rev-parse 'HEAD^{tree}')" = "$CORE_TREE"
+          test "$(sha256sum .stade-core/Cargo.lock | cut -d' ' -f1)" = "$CORE_CARGO_LOCK_SHA256"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
+
+      - name: Install Rust 1.98.1
+        run: rustup toolchain install 1.98.1 --profile minimal --no-self-update
+
+      - name: Build the Stade Core Kotlin bindings
+        working-directory: .stade-core
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.stade-core/target
+          SOURCE_DATE_EPOCH: "1780000000"
+        run: |
+          set -euo pipefail
+          cargo +1.98.1 build --release --locked -p stade-core-ffi --features bindgen
+          target/release/stade-core-bindgen generate --metadata-no-deps --no-format --language kotlin --out-dir target/generated/kotlin target/release/libstade_core_ffi.so
+          cp kotlin/PackagedCoreNative.kt target/generated/kotlin/dev/stade/core/PackagedCoreNative.kt
+          test "$(sha256sum target/generated/kotlin/dev/stade/core/stade_core_ffi.kt | cut -d' ' -f1)" = "$CORE_BINDINGS_SHA256"
+          test "$(sha256sum target/generated/kotlin/dev/stade/core/PackagedCoreNative.kt | cut -d' ' -f1)" = "$CORE_LOADER_SHA256"
+          printf '%s\n' "revision=$CORE_REVISION" "rust=$(rustc +1.98.1 --version)" "uniffi=0.31.0" \
+            "library_sha256=$(sha256sum target/release/libstade_core_ffi.so | cut -d' ' -f1)" \
+            "bindings_sha256=$CORE_BINDINGS_SHA256" "loader_sha256=$CORE_LOADER_SHA256" \
+            "cargo_lock_sha256=$CORE_CARGO_LOCK_SHA256" > target/kotlin-provenance.properties
+
       - run: chmod +x gradlew
-      - run: ./gradlew :composeApp:desktopTest --stacktrace
+
+      - run: ./gradlew :composeApp:desktopTest --stacktrace "-PstadeCoreSdkDir=$GITHUB_WORKSPACE/.stade-core/target"
+
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

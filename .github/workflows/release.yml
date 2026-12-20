@@ -4,9 +4,14 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  CORE_COMMIT: 21da6cfe459b8dffbc21d7d9aa261036820a5a00
+  TOR_VERSION: 15.0.26
 
 jobs:
   check-version:
@@ -18,13 +23,16 @@ jobs:
       - id: v
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF#refs/tags/v}"
           CODE=$(sed -n 's/.*APP_VERSION = "\(.*\)".*/\1/p' composeApp/src/commonMain/kotlin/dev/stade/beemio/AppVersion.kt)
-          if [ "$TAG" != "$CODE" ]; then
-            echo "::error::Tag v$TAG does not match APP_VERSION $CODE"
-            exit 1
+          test -n "$CODE"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF#refs/tags/v}"
+            if [ "$TAG" != "$CODE" ]; then
+              echo "::error::Tag v$TAG does not match APP_VERSION $CODE"
+              exit 1
+            fi
           fi
-          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$CODE" >> "$GITHUB_OUTPUT"
 
   desktop:
     needs: check-version
@@ -32,129 +40,138 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            tasks: ":composeApp:packageDeb :composeApp:packageRpm"
-          - os: windows-latest
-            tasks: ":composeApp:packageExe"
-          - os: macos-latest
-            tasks: ":composeApp:packageDmg"
+          - platform: linux
+            os: ubuntu-24.04
+            tasks: ":composeApp:desktopTest :composeApp:packageDeb :composeApp:packageRpm"
+          - platform: windows
+            os: windows-2022
+            tasks: ":composeApp:desktopTest :composeApp:packageExe :composeApp:createDistributable"
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     env:
-      HAS_MAC_CERT: ${{ secrets.MAC_CERT_P12 != '' }}
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: "false"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out the published Stade Core source
+        uses: actions/checkout@v4
+        with:
+          repository: StadeDevelopment/stade-core
+          ref: ${{ env.CORE_COMMIT }}
+          path: .stade-core
+          persist-credentials: false
+
+      - name: Verify the Core commit
+        run: test "$(git -C .stade-core rev-parse HEAD)" = "$CORE_COMMIT"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
-      - name: Install rpm tooling
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm fakeroot
-      - name: Import the macOS signing certificate
-        if: runner.os == 'macOS' && env.HAS_MAC_CERT == 'true'
-        env:
-          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
-          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+
+      - name: Install Rust 1.98.1
+        run: rustup toolchain install 1.98.1 --profile minimal --no-self-update
+
+      - name: Use the runner image WiX toolset
+        if: matrix.platform == 'windows'
         run: |
-          set -euo pipefail
-          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
-          echo "$MAC_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/cert.p12" -P "$MAC_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          rm "$RUNNER_TEMP/cert.p12"
-      - name: Package
-        shell: bash
-        env:
-          MAC_SIGNING_IDENTITY: ${{ secrets.MAC_SIGNING_IDENTITY }}
-          MAC_NOTARY_APPLE_ID: ${{ secrets.MAC_NOTARY_APPLE_ID }}
-          MAC_NOTARY_PASSWORD: ${{ secrets.MAC_NOTARY_PASSWORD }}
-          MAC_NOTARY_TEAM_ID: ${{ secrets.MAC_NOTARY_TEAM_ID }}
+          candle_path="$(command -v candle)"
+          test -n "$candle_path"
+          test -f "$(dirname "$candle_path")/light.exe"
+          echo "WIX_PATH=$(cygpath -w "$(dirname "$candle_path")")" >> "$GITHUB_ENV"
+
+      - name: Install Linux packaging tools
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm fakeroot
+
+      - name: Build and verify Stade Core
+        run: |
+          mkdir -p reports
+          python .github/scripts/build_core_desktop.py .stade-core reports/core-${{ matrix.platform }}.json
+
+      - name: Desktop tests and packages
         run: |
           chmod +x gradlew
-          ./gradlew ${{ matrix.tasks }} --stacktrace
-          if [ -n "$MAC_SIGNING_IDENTITY" ]; then ./gradlew :composeApp:notarizeDmg --stacktrace; fi
-      - name: Collect
-        shell: bash
+          ./gradlew ${{ matrix.tasks }} --stacktrace --no-daemon "-PstadeCoreSdkDir=$GITHUB_WORKSPACE/.stade-core/target"
+
+      - name: Record packages and Core use
+        run: python .github/scripts/record_beemio_packages.py . .stade-core reports/packages-${{ matrix.platform }}.json
+
+      - name: Check Tor, licenses and Core inside the packages
+        run: |
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            python .github/scripts/check_beemio_package_contents.py composeApp/build/compose/binaries/main/app windows-x86_64 "$TOR_VERSION" reports/package-contents-windows.json
+          else
+            mkdir -p "$RUNNER_TEMP/deb" "$RUNNER_TEMP/rpm"
+            dpkg-deb -x "$(find composeApp/build/compose/binaries -name '*.deb')" "$RUNNER_TEMP/deb"
+            (cd "$RUNNER_TEMP/rpm" && rpm2cpio "$(find "$GITHUB_WORKSPACE/composeApp/build/compose/binaries" -name '*.rpm')" | cpio -idm --quiet)
+            python .github/scripts/check_beemio_package_contents.py "$RUNNER_TEMP/deb" linux-x86_64 "$TOR_VERSION" reports/package-contents-deb.json
+            python .github/scripts/check_beemio_package_contents.py "$RUNNER_TEMP/rpm" linux-x86_64 "$TOR_VERSION" reports/package-contents-rpm.json
+          fi
+
+      - name: Collect the verified packages
         run: |
           set -euo pipefail
-          VERSION="${{ needs.check-version.outputs.version }}"
           mkdir -p out
-          find composeApp/build/compose/binaries -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.exe' -o -name '*.dmg' \) | while read -r f; do
-            ext="${f##*.}"
-            if [ "$ext" = "rpm" ]; then name="Beemio-$VERSION.x86_64.rpm"; else name="Beemio-$VERSION.$ext"; fi
-            cp "$f" "out/$name"
-          done
+          find composeApp/build/compose/binaries/main -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.exe' \) -exec cp {} out/ \;
+          cp reports/packages-${{ matrix.platform }}.json out/
           ls -l out
-          test -n "$(ls out)"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.os }}
+          name: beemio-${{ matrix.platform }}
           path: out/*
           if-no-files-found: error
 
-  android:
-    needs: check-version
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
-      - name: Build the signed APK
-        env:
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-          BEEMIO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BEEMIO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          BEEMIO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "$ANDROID_KEYSTORE" ]; then echo "::error::ANDROID_KEYSTORE secret is missing"; exit 1; fi
-          echo "$ANDROID_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          export BEEMIO_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-          chmod +x gradlew
-          ./gradlew :composeApp:assembleRelease --stacktrace
-          rm "$RUNNER_TEMP/release.jks"
-          mkdir -p out
-          cp composeApp/build/outputs/apk/release/*.apk "out/Beemio-${{ needs.check-version.outputs.version }}.apk"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: android
-          path: out/*
-          if-no-files-found: error
+          name: beemio-reports-${{ matrix.platform }}
+          path: |
+            reports
+            composeApp/build/test-results/desktopTest
+          if-no-files-found: warn
 
   publish:
-    needs: [check-version, desktop, android]
+    needs: [check-version, desktop]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
       - uses: actions/download-artifact@v4
         with:
-          path: dist
-          merge-multiple: true
-      - name: Sign the release manifest
-        env:
-          BEEMIO_RELEASE_KEY: ${{ secrets.BEEMIO_RELEASE_KEY }}
+          pattern: beemio-*
+          path: verified
+
+      - name: Check the packages against their reports
         run: |
           set -euo pipefail
-          chmod +x gradlew
-          ./gradlew :composeApp:releaseTool -x downloadTorBinaries "-PreleaseArgs=sign ${{ needs.check-version.outputs.version }} $GITHUB_WORKSPACE/dist"
-          ./gradlew :composeApp:releaseTool -x downloadTorBinaries "-PreleaseArgs=verify $GITHUB_WORKSPACE/dist"
-      - name: Attach packages to the release
+          mkdir -p dist
+          for platform in linux windows; do
+            folder="verified/beemio-$platform"
+            python3 - "$folder/packages-$platform.json" "$folder" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          report = json.load(open(sys.argv[1]))
+          assert report["passed"], "package report did not pass"
+          folder = Path(sys.argv[2])
+          listed = {row["name"]: row["sha256"] for row in report["packages"] if not row["name"].endswith(".msi")}
+          present = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.iterdir() if p.suffix in (".deb", ".rpm", ".exe")}
+          assert listed and present == listed, f"packages differ from the report: {sorted(set(listed) ^ set(present))}"
+          PY
+            find "$folder" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.exe' \) -exec cp {} dist/ \;
+          done
+          ls -lh dist
+
+      - name: Attach the packages without overwriting
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -167,11 +184,7 @@ jobs:
             echo "Release $TAG does not exist yet; waiting ($attempt/20)"
             sleep 15
           done
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::No release found for $TAG, the packages could not be attached"
-            exit 1
-          fi
-          ls -lh dist
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
           existing="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
           for file in dist/*; do
             if printf '%s\n' "$existing" | grep -Fxq "$(basename "$file")"; then
