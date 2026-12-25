@@ -2,7 +2,9 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.util.Locale
 import java.util.Properties
 import java.net.URI
+import java.nio.file.Files
 import java.security.MessageDigest
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 
 val appVersion = "27.0.0"
 val appVersionCode = 2
@@ -55,7 +57,13 @@ val stadeCoreAndroidAbiSha256 = mapOf(
     "armeabi-v7a_sha256" to "57c74b03a3ba01ef99b701bdf6c9d70a7af359b906a35c18861ae281b887296a",
     "x86_sha256" to "9541e586ededa5d62c07169b9bd937f1ef077f99cbb4e2785ef4b2dbbc774be5"
 )
-val stadeCoreMacosSha256 = "f6cc22f011ec8b99c27cc8941eed779068b36b9a005aa6c21fd818291a23aae6"
+val intelMacBuildHost: Boolean =
+    System.getProperty("os.name").lowercase(Locale.ROOT).contains("mac") && System.getProperty("os.arch") == "x86_64"
+val stadeCoreMacosSha256 = if (intelMacBuildHost) {
+    "a56015e7ef3585397f6f0a24fcd8b22aff1907d1f44ac094353c83b2cb3b2288"
+} else {
+    "f6cc22f011ec8b99c27cc8941eed779068b36b9a005aa6c21fd818291a23aae6"
+}
 val desktopPackagingTask = Regex(
     "^(createDistributable|createReleaseDistributable|runDistributable|package(Release)?(Dmg|Pkg|Exe|Msi|Deb|Rpm|DistributionForCurrentOS|UberJarForCurrentOS)|notarize.*|checkNotarizationStatus.*)$"
 )
@@ -298,6 +306,7 @@ compose.desktop {
             }
             macOS {
                 bundleID = "dev.stade.beemio"
+                if (intelMacBuildHost) minimumSystemVersion = "11.0"
                 System.getenv("MAC_SIGNING_IDENTITY")?.takeIf { it.isNotBlank() }?.let { id ->
                     signing {
                         sign.set(true)
@@ -643,3 +652,56 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" || i
     dependsOn(verifyLicenseInventory)
 }
 
+if (intelMacBuildHost) {
+    tasks.withType<AbstractJPackageTask>().configureEach {
+        when (name) {
+            "createDistributable", "createReleaseDistributable" -> doLast {
+                sealIntelBundle(destinationDir.get().asFile.resolve("Beemio.app"))
+            }
+            "packageDmg", "packageReleaseDmg" -> doLast {
+                val directory = destinationDir.get().asFile
+                val intelImage = directory.resolve("Beemio-Intel-$macAppVersion.dmg")
+                if (!directory.resolve("Beemio-$macAppVersion.dmg").renameTo(intelImage)) {
+                    throw GradleException("Cannot name the Intel disk image $intelImage")
+                }
+            }
+        }
+    }
+}
+
+fun isThinMachO(file: File): Boolean =
+    file.inputStream().use { it.readNBytes(4) }.contentEquals(byteArrayOf(0xcf.toByte(), 0xfa.toByte(), 0xed.toByte(), 0xfe.toByte()))
+
+fun runCodesign(arguments: List<String>, failure: String) {
+    val process = ProcessBuilder(listOf("/usr/bin/codesign") + arguments).redirectErrorStream(true).start()
+    val output = process.inputStream.bufferedReader().readText()
+    if (process.waitFor() != 0) throw GradleException("$failure: $output")
+}
+
+fun sealIntelBundle(app: File) {
+    require(app.isDirectory) { "The macOS app bundle was not produced" }
+    if (!System.getenv("MAC_SIGNING_IDENTITY").isNullOrBlank()) return
+    val rights = listOf("allow-jit", "allow-unsigned-executable-memory", "disable-library-validation")
+    val entitlements = layout.buildDirectory.file("macos/unsigned.entitlements").get().asFile
+    entitlements.parentFile.mkdirs()
+    entitlements.writeText(
+        rights.joinToString(
+            "",
+            """<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>""",
+            "</dict></plist>"
+        ) { "<key>com.apple.security.cs.$it</key><true/>" }
+    )
+    val launchers = app.resolve("Contents/MacOS")
+    val natives = app.walkTopDown()
+        .filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && it.parentFile != launchers && isThinMachO(it) }
+        .sortedByDescending { it.path.count { character -> character == File.separatorChar } }
+        .toList()
+    (natives + app.resolve("Contents/runtime") + app).forEach { target ->
+        val rightsArguments = if (target.canExecute()) listOf("--entitlements", entitlements.absolutePath) else emptyList()
+        runCodesign(
+            listOf("--force", "--sign", "-", "--timestamp=none", "--options", "runtime") + rightsArguments + target.absolutePath,
+            "Cannot seal ${target.name} in the Intel bundle"
+        )
+    }
+    runCodesign(listOf("--verify", "--deep", "--strict", app.absolutePath), "The sealed Intel bundle does not verify")
+}
