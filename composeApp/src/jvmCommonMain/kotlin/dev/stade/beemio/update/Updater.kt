@@ -10,6 +10,7 @@ import java.io.OutputStream
 
 interface PlatformInstaller {
     val assetSuffix: String?
+    val intelMac: Boolean get() = false
     fun install(file: File): Boolean
 }
 
@@ -44,7 +45,7 @@ class Updater(
         return manifest.takeIf { isNewerVersion(currentVersion, it.version) }
     }
 
-    fun assetFor(manifest: ReleaseManifest): ReleaseAsset? = installer.assetSuffix?.let { manifest.assetFor(it) }
+    fun assetFor(manifest: ReleaseManifest): ReleaseAsset? = installer.assetSuffix?.let { manifest.assetFor(it, installer.intelMac) }
 
     suspend fun download(manifest: ReleaseManifest, onProgress: (Float) -> Unit): File {
         val asset = assetFor(manifest) ?: throw UpdateRejected("asset")
