@@ -4,6 +4,7 @@ import java.util.Properties
 import java.net.URI
 import java.nio.file.Files
 import java.security.MessageDigest
+import org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 
 val appVersion = "27.0.0"
@@ -704,4 +705,12 @@ fun sealIntelBundle(app: File) {
         )
     }
     runCodesign(listOf("--verify", "--deep", "--strict", app.absolutePath), "The sealed Intel bundle does not verify")
+}
+
+val packagingArchitecture: String = System.getProperty("os.arch")
+tasks.withType<AbstractJLinkTask>().configureEach {
+    inputs.property("packagingArchitecture", packagingArchitecture)
+}
+tasks.withType<AbstractJPackageTask>().configureEach {
+    inputs.property("packagingArchitecture", packagingArchitecture)
 }
