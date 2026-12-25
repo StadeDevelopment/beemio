@@ -89,10 +89,12 @@ struct TransferSender: Sendable {
             } catch let cancelled as CancellationError {
                 throw cancelled
             } catch {
-                return await ledger.interrupted
+                return await Self.farewell(reader, ledger)
             }
             if let early = await ledger.ending { return await ledger.outcome(for: early) }
-            guard (try? await channel.send(TransferMessage.done.encoded())) != nil else { return await ledger.interrupted }
+            guard (try? await channel.send(TransferMessage.done.encoded())) != nil else {
+                return await Self.farewell(reader, ledger)
+            }
             let limit = timeouts.result
             let timer = Task {
                 try await Task.sleep(for: limit)
@@ -144,6 +146,16 @@ struct TransferSender: Sendable {
             await reader.close()
             if await ledger.ending == nil { try await channel.send(TransferMessage.fileEnd(index: index).encoded()) }
         }
+    }
+
+    private static func farewell(_ reader: Task<SendLedger.Ending, Never>, _ ledger: SendLedger) async -> SendOutcome {
+        let timer = Task {
+            try await Task.sleep(for: .seconds(2))
+            reader.cancel()
+        }
+        let ending = await reader.value
+        timer.cancel()
+        return await ledger.outcome(for: ending)
     }
 
     private static func receive(_ channel: SecureChannel) async throws -> TransferMessage {

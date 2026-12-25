@@ -1,0 +1,904 @@
+import Foundation
+import StadeCrypto
+
+public struct NodePolicy: Sendable {
+    public var sendAttempts = 8
+    public var retryDelay: @Sendable (Int) -> Duration = { .seconds(min(60, 5 << min($0 - 1, 4))) }
+    public var question = Duration.seconds(300)
+    public var openingMessage = Duration.seconds(300)
+    public var inboundLimit = 8
+    public var inboundPerMinute = 60
+    public var ringInterval = Duration.seconds(900)
+
+    public init() {}
+}
+
+public actor BeemioNode {
+    private struct Session {
+        var state: LocalState
+        var ring: DeviceRing
+        let journal: ResumeJournal
+        var invites = [String: PairingInvite]()
+    }
+
+    private let storage: NodeStorage
+    private let vault: DeviceVault
+    private let transport: any BeemioTransport
+    private let platform: String
+    private let policy: NodePolicy
+    private let clock: @Sendable () -> Int64
+
+    private var session: Session?
+    private var snapshot = NodeSnapshot()
+    private var observers = [UUID: AsyncStream<NodeSnapshot>.Continuation]()
+    private var tasks = [UUID: Task<Void, Never>]()
+    private var connections = [UUID: any Connection]()
+    private var inbound = Set<UUID>()
+    private var recentInbound = [Int64]()
+    private var listener: Task<Void, Never>?
+    private var ringLoop: Task<Void, Never>?
+    private var pairing: Task<Void, Never>?
+    private var pairingAnswer: Question<Bool>?
+    private var offerAnswer: Question<Bool>?
+    private var rows = [String: UUID]()
+    private var rowTasks = [UUID: UUID]()
+    private let promptGate = SerialGate()
+    private var isLocking = false
+
+    public init(
+        root: URL,
+        deviceKeys: any DeviceKeyStore,
+        transport: any BeemioTransport = UnavailableTransport(),
+        platform: String = "ios",
+        policy: NodePolicy = NodePolicy(),
+        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+    ) throws {
+        storage = try NodeStorage(root: root)
+        vault = DeviceVault(directory: storage.vault, deviceKeys: deviceKeys, clock: clock)
+        self.transport = transport
+        self.platform = platform
+        self.policy = policy
+        self.clock = clock
+        snapshot.transport = transport.availability
+    }
+
+    public var presence: VaultPresence { vault.presence }
+    public var lockoutUntil: Int64 { vault.lockoutUntil }
+    public var isUnlocked: Bool { session != nil }
+    public var current: NodeSnapshot { snapshot }
+    public var hasBiometric: Bool { vault.hasBiometric }
+
+    public func updates() -> AsyncStream<NodeSnapshot> {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: NodeSnapshot.self, bufferingPolicy: .bufferingNewest(1))
+        observers[id] = continuation
+        continuation.onTermination = { [weak self] _ in Task { await self?.removeObserver(id) } }
+        continuation.yield(snapshot)
+        return stream
+    }
+
+    public func create(label: String, pin: String) async throws {
+        let cleaned = Self.cleanLabel(label)
+        try vault.setUp(pin: pin)
+        do {
+            let state = LocalState(
+                identity: try .generate(), label: cleaned, onion: try .generate(), peers: [], ring: nil, outgoing: []
+            )
+            try await begin(state)
+            try persist()
+        } catch {
+            await lock()
+            vault.wipe()
+            throw error
+        }
+    }
+
+    public func unlock(pin: String) async throws -> UnlockResult {
+        guard session == nil else { return .success }
+        return try await afterUnlock(try vault.unlock(pin: pin))
+    }
+
+    public func unlock(biometricSecret: SecretBytes) async throws -> UnlockResult {
+        guard session == nil else { return .success }
+        return try await afterUnlock(try vault.unlock(biometricSecret: biometricSecret))
+    }
+
+    public func lock() async {
+        guard !isLocking else { return }
+        isLocking = true
+        defer { isLocking = false }
+        await session?.journal.beginSuspension()
+        vault.lock()
+        session = nil
+        pairingAnswer?.answer(false)
+        offerAnswer?.answer(false)
+        listener?.cancel()
+        listener = nil
+        ringLoop?.cancel()
+        ringLoop = nil
+        await transport.stop()
+        for connection in connections.values { await connection.close() }
+        let running = Array(tasks.values) + [pairing].compactMap { $0 }
+        for task in running { task.cancel() }
+        for task in running { await task.value }
+        tasks.removeAll()
+        pairing = nil
+        rows.removeAll()
+        rowTasks.removeAll()
+        inbound.removeAll()
+        snapshot = NodeSnapshot()
+        snapshot.transport = transport.availability
+        publish()
+    }
+
+    public func wipe() async {
+        await lock()
+        vault.wipe()
+        storage.eraseEverything()
+    }
+
+    public func changePin(current: String, new: String) throws -> PinProblem? {
+        try requireSession()
+        return try vault.changePin(current: current, new: new)
+    }
+
+    public func setDuressPin(current: String, duress: String) throws -> PinProblem? {
+        try requireSession()
+        let problem = try vault.setDuressPin(current: current, duress: duress)
+        publishSession()
+        return problem
+    }
+
+    public func clearDuressPin() throws {
+        try requireSession()
+        try vault.clearDuressPin()
+        publishSession()
+    }
+
+    public func enableBiometric(secret: SecretBytes) throws {
+        try requireSession()
+        try vault.enableBiometric(secret: secret)
+        publishSession()
+    }
+
+    public func disableBiometric() throws {
+        try vault.disableBiometric()
+        publishSession()
+    }
+
+    public func rename(_ label: String) throws {
+        try requireSession()
+        session!.state.label = Self.cleanLabel(label)
+        updateOwnRecord()
+        try persist()
+    }
+
+    public func remove(device id: Data) throws {
+        try requireSession()
+        let wasOwn = allPeers().first { $0.identity.fingerprint == id }?.kind == .ownDevice
+        session!.state.peers.filter { $0.identity.fingerprint == id }.forEach { $0.psk.erase() }
+        session!.state.peers.removeAll { $0.identity.fingerprint == id }
+        if wasOwn { try session!.ring.remove(id, now: seconds) }
+        try persist()
+        if wasOwn { startRingLoop() }
+    }
+
+    public func createInvite(_ kind: PairKind) throws -> InviteSummary {
+        try requireSession()
+        let now = seconds
+        if let live = session!.invites.values.first(where: { $0.kind == kind && !$0.isExpired(at: now + 60) }) {
+            return try show(live)
+        }
+        let invite = PairingInvite(
+            kind: kind,
+            fingerprint: session!.state.identity.publicIdentity.fingerprint,
+            psk: try BeemioCrypto.randomKey(),
+            onionKey: session!.state.onion.publicKey,
+            expiresAt: UInt32(clamping: now) + PairingInvite.lifetime
+        )
+        dropInvite()
+        session!.invites[UUID().uuidString] = invite
+        return try show(invite)
+    }
+
+    public func dropInvite() {
+        session?.invites.values.forEach { $0.psk.erase() }
+        session?.invites.removeAll()
+        snapshot.invite = nil
+        publish()
+    }
+
+    public func pair(code: String) throws {
+        try requireSession()
+        guard pairing == nil else { return }
+        if let problem = problem(with: code) {
+            snapshot.pairing = .failed(problem)
+            publish()
+            return
+        }
+        guard let invite = PairingInvite(decoding: code) else { return }
+        snapshot.pairing = .connecting
+        publish()
+        pairing = Task {
+            await self.dialForPairing(invite)
+            self.pairing = nil
+        }
+    }
+
+    public func answerPairing(matches: Bool) {
+        pairingAnswer?.answer(matches)
+    }
+
+    public func cancelPairing() {
+        pairingAnswer?.answer(false)
+        pairing?.cancel()
+    }
+
+    public func clearPairingStatus() {
+        snapshot.pairing = nil
+        publish()
+    }
+
+    public func importFile(_ source: URL, named name: String) throws -> OutboxItem {
+        try requireSession()
+        return try storage.importFile(source, named: name)
+    }
+
+    public func discard(_ items: [OutboxItem]) {
+        storage.discard(outbox: items.map(\.storedName))
+    }
+
+    @discardableResult
+    public func send(_ items: [OutboxItem], to device: Data) throws -> UUID {
+        try requireSession()
+        guard transport.availability == .ready else { throw TransportFailure.notIncluded }
+        guard !items.isEmpty, let peer = allPeers().first(where: { $0.identity.fingerprint == device }) else {
+            throw TransportFailure.unreachable
+        }
+        let id = UUID()
+        snapshot.transfers.insert(TransferSummary(
+            id: id, direction: .outgoing, peerLabel: peer.label, firstName: items[0].path, fileCount: items.count,
+            totalBytes: items.reduce(0) { $0 + $1.size }, status: .preparing
+        ), at: 0)
+        publish()
+        tasks[id] = Task {
+            await self.prepareAndSend(id, items, device)
+            self.tasks[id] = nil
+        }
+        return id
+    }
+
+    public func answerOffer(accept: Bool) {
+        offerAnswer?.answer(accept)
+    }
+
+    public func cancel(transfer id: UUID) {
+        if snapshot.offerQuestion?.transfer == id { offerAnswer?.answer(false) }
+        if let task = tasks[rowTasks[id] ?? id] {
+            task.cancel()
+        } else if let key = rows.first(where: { $0.value == id })?.key {
+            finish(key, .cancelled)
+            Task { [journal = session?.journal] in await journal?.discard(key) }
+        }
+    }
+
+    public func clearFinishedTransfers() {
+        snapshot.transfers.removeAll { !$0.status.isActive }
+        publish()
+    }
+
+    public func receivedFiles() -> [ReceivedFile] {
+        storage.receivedFiles()
+    }
+
+    public func delete(_ file: ReceivedFile) throws {
+        try requireSession()
+        try FileManager.default.removeItem(at: file.url)
+    }
+
+    public func syncDevices() async {
+        let own = allPeers().filter { $0.kind == .ownDevice }
+        for peer in own { try? await exchangeRing(with: peer) }
+    }
+
+    private var seconds: Int64 { clock() / 1000 }
+
+    private static func cleanLabel(_ label: String) -> String {
+        DeviceLabel.outgoing(DeviceLabel.incoming(Data(label.utf8)))
+    }
+
+    private func requireSession() throws {
+        guard session != nil else { throw VaultFailure.locked }
+    }
+
+    private func removeObserver(_ id: UUID) {
+        observers[id] = nil
+    }
+
+    private func publish() {
+        for observer in observers.values { observer.yield(snapshot) }
+    }
+
+    private func afterUnlock(_ result: UnlockResult) async throws -> UnlockResult {
+        if result == .wiped { storage.eraseEverything() }
+        guard result == .success else { return result }
+        do {
+            guard let plain = try vault.readState() else { throw VaultFailure.damaged }
+            try await begin(try LocalState.decode(plain, wrappingKey: vault.derivedKey(Self.identityInfo)))
+            return .success
+        } catch {
+            vault.lock()
+            session = nil
+            return .damaged
+        }
+    }
+
+    private static let identityInfo = "beemio opaque identity wrap v2"
+
+    private func begin(_ state: LocalState) async throws {
+        let ring = try DeviceRing(
+            selfIdentity: state.identity.publicIdentity, saved: state.ring, label: state.label, platform: platform,
+            onionKey: state.onion.publicKey, now: seconds
+        )
+        let journal = ResumeJournal(directory: storage.staging, key: try vault.derivedKey("beemio ios resume journal v1"), clock: clock)
+        session = Session(state: state, ring: ring, journal: journal)
+        storage.keepOnly(outbox: Set(state.outgoing.flatMap(\.items).map(\.storedName)))
+        snapshot = NodeSnapshot()
+        snapshot.transport = transport.availability
+        publishSession()
+        guard transport.availability == .ready, let stream = try? await transport.listen(as: state.onion) else { return }
+        guard session != nil else { return }
+        listener = Task { [weak self] in
+            for await connection in stream { await self?.accept(connection) }
+        }
+        startRingLoop()
+        state.outgoing.forEach(resumeSending)
+    }
+
+    private func startRingLoop() {
+        guard transport.availability == .ready else { return }
+        ringLoop?.cancel()
+        ringLoop = Task { [weak self, interval = policy.ringInterval] in
+            while !Task.isCancelled {
+                await self?.syncDevices()
+                guard (try? await Task.sleep(for: interval)) != nil else { return }
+            }
+        }
+    }
+
+    private func persist() throws {
+        guard session != nil else { return }
+        session!.state.ring = session!.ring.state
+        try vault.writeState(session!.state.encoded(wrappingKey: vault.derivedKey(Self.identityInfo)))
+        publishSession()
+    }
+
+    private func publishSession() {
+        guard let session else { return }
+        let identity = session.state.identity.publicIdentity
+        let direct = Set(session.state.peers.map(\.identity.fingerprint))
+        snapshot.beemId = identity.beemId
+        snapshot.fingerprint = identity.fingerprint
+        snapshot.label = session.state.label
+        snapshot.hasDuressPin = vault.hasDuressPin
+        snapshot.hasBiometric = vault.hasBiometric
+        snapshot.devices = allPeers().map { peer in
+            DeviceSummary(
+                id: peer.identity.fingerprint, beemId: peer.identity.beemId, label: peer.label, platform: peer.platform, kind: peer.kind,
+                isDirect: direct.contains(peer.identity.fingerprint), pairedAt: Date(timeIntervalSince1970: TimeInterval(peer.pairedAt))
+            )
+        }.sorted { ($0.label, $0.beemId) < ($1.label, $1.beemId) }
+        publish()
+    }
+
+    private func allPeers() -> [Peer] {
+        guard let session else { return [] }
+        let direct = session.state.peers
+        let derived = (try? session.ring.derivedPeers(excluding: Set(direct.map(\.identity.fingerprint)))) ?? []
+        return direct + derived
+    }
+
+    private func updateOwnRecord() {
+        guard let state = session?.state else { return }
+        session!.ring.updateSelf(label: state.label, platform: platform, onionKey: state.onion.publicKey, now: seconds)
+    }
+
+    private func adopt(_ remote: RingState) throws {
+        guard let state = session?.state else { throw VaultFailure.locked }
+        try session!.ring.adopt(remote, now: seconds)
+        if session!.ring.isSelfRemoved {
+            session!.state.peers.filter { $0.kind == .ownDevice }.forEach { $0.psk.erase() }
+            session!.state.peers.removeAll { $0.kind == .ownDevice }
+            session!.ring = try DeviceRing(
+                selfIdentity: state.identity.publicIdentity, saved: nil, label: state.label, platform: platform,
+                onionKey: state.onion.publicKey, now: seconds
+            )
+            snapshot.wasRemovedFromRing = true
+        }
+        let removed = session!.state.peers.filter { $0.kind == .ownDevice && session!.ring.state.isRemoved($0.identity.fingerprint) }
+        removed.forEach { $0.psk.erase() }
+        session!.state.peers.removeAll { peer in removed.contains { $0.identity == peer.identity } }
+        try persist()
+    }
+
+    private func show(_ invite: PairingInvite) throws -> InviteSummary {
+        let summary = InviteSummary(
+            code: try invite.encoded(), kind: invite.kind, expiresAt: Date(timeIntervalSince1970: TimeInterval(invite.expiresAt))
+        )
+        snapshot.invite = summary
+        publish()
+        return summary
+    }
+
+    private func problem(with code: String) -> PairingProblem? {
+        guard let invite = PairingInvite(decoding: code) else {
+            return BeamLink(decoding: code) == nil ? .invalidCode : .beamLink
+        }
+        if invite.isExpired(at: seconds) { return .expiredCode }
+        if invite.fingerprint == session?.state.identity.publicIdentity.fingerprint { return .ownCode }
+        return transport.availability == .ready ? nil : .transportMissing
+    }
+
+    private func track<Value>(_ connection: any Connection, _ body: () async throws -> Value) async rethrows -> Value {
+        let id = UUID()
+        connections[id] = connection
+        defer { connections[id] = nil }
+        return try await body()
+    }
+
+    private func dialForPairing(_ invite: PairingInvite) async {
+        guard let identity = session?.state.identity else { return }
+        do {
+            let connection = try await transport.dial(onionKey: invite.onionKey)
+            try await track(connection) {
+                let channel = try await SecureChannel.initiate(
+                    connection, identity: identity, mode: .pairing, psk: invite.psk, expectedFingerprint: invite.fingerprint
+                )
+                do {
+                    try await runPairing(channel, kind: invite.kind, isInitiator: true)
+                } catch {
+                    await channel.close()
+                    throw error
+                }
+                await channel.close()
+            }
+        } catch {
+            guard session != nil else { return }
+            snapshot.pairing = error is CancellationError || Task.isCancelled ? nil
+                : .failed(error as? TransportFailure == .unreachable ? .unreachable : .rejected)
+            publish()
+        }
+    }
+
+    private func runPairing(_ channel: SecureChannel, kind: PairKind, isInitiator: Bool) async throws {
+        guard let state = session?.state else { throw VaultFailure.locked }
+        let device = DeviceInfo(label: state.label, platform: platform, onionKey: state.onion.publicKey)
+        let outcome = try await PairingSession().run(channel, kind: kind, device: device, now: seconds) { prompt in
+            await self.askPairing(prompt)
+        }
+        guard session != nil else { throw VaultFailure.locked }
+        switch outcome {
+        case .paired(let peer):
+            let fingerprint = peer.identity.fingerprint
+            guard !session!.ring.state.isRemoved(fingerprint) else {
+                peer.psk.erase()
+                snapshot.pairing = .failed(.removedDevice)
+                break
+            }
+            session!.state.peers.removeAll { $0.identity.fingerprint == fingerprint }
+            session!.state.peers.append(peer)
+            try persist()
+            if kind == .ownDevice { try? await shareRing(channel, isInitiator: isInitiator) }
+            snapshot.pairing = .paired(label: peer.label)
+        case .declined, .peerDeclined: snapshot.pairing = .failed(.declined)
+        case .timedOut: snapshot.pairing = .failed(.timedOut)
+        }
+        publish()
+    }
+
+    private func askPairing(_ prompt: PairingPrompt) async -> Bool {
+        await promptGate.enter()
+        let question = Question<Bool>()
+        pairingAnswer = question
+        snapshot.pairingQuestion = PairingQuestion(code: prompt.code, peerLabel: prompt.peerLabel, peerId: prompt.peerId)
+        publish()
+        let answer = session == nil ? false : await question.wait(policy.question, fallback: false)
+        pairingAnswer = nil
+        snapshot.pairingQuestion = nil
+        publish()
+        await promptGate.leave()
+        return answer
+    }
+
+    private func shareRing(_ channel: SecureChannel, isInitiator: Bool) async throws {
+        if isInitiator {
+            guard let state = session?.ring.state else { return }
+            try await channel.send(Ring.encode(state))
+            guard let reply = try await withDeadline(.seconds(60), { try await channel.receive() }) ?? nil else { return }
+            try adopt(try Ring.decode(reply))
+        } else {
+            guard let first = try await withDeadline(.seconds(60), { try await channel.receive() }) ?? nil else { return }
+            try await answerRing(channel, first)
+        }
+    }
+
+    private func answerRing(_ channel: SecureChannel, _ message: Data) async throws {
+        try adopt(try Ring.decode(message))
+        guard let state = session?.ring.state else { return }
+        try await channel.send(Ring.encode(state))
+    }
+
+    private func exchangeRing(with peer: Peer) async throws {
+        try await withTrustedChannel(to: peer) { channel in try await self.shareRing(channel, isInitiator: true) }
+    }
+
+    private func withTrustedChannel<Value: Sendable>(
+        to peer: Peer,
+        _ body: @Sendable (SecureChannel) async throws -> Value
+    ) async throws -> Value {
+        guard let session else { throw VaultFailure.locked }
+        let fingerprint = peer.identity.fingerprint
+        let isDirect = session.state.peers.contains { $0.identity.fingerprint == fingerprint }
+        let previous = isDirect ? nil : try session.ring.previousPsk(fingerprint)
+        var failure: any Error = TransportFailure.unreachable
+        for psk in [peer.psk, previous].compactMap({ $0 }) {
+            let connection = try await transport.dial(onionKey: peer.onionKey)
+            let channel: SecureChannel
+            do {
+                channel = try await track(connection) {
+                    try await SecureChannel.initiate(
+                        connection, identity: session.state.identity, mode: .trusted, psk: psk, expectedFingerprint: fingerprint
+                    )
+                }
+            } catch {
+                failure = error
+                continue
+            }
+            return try await track(connection) {
+                do {
+                    let value = try await body(channel)
+                    await channel.close()
+                    return value
+                } catch {
+                    await channel.close()
+                    throw error
+                }
+            }
+        }
+        throw failure
+    }
+
+    private func candidates() -> [PskCandidate] {
+        guard let session else { return [] }
+        var output = [PskCandidate]()
+        let direct = Set(session.state.peers.map(\.identity.fingerprint))
+        for peer in allPeers() {
+            let fingerprint = peer.identity.fingerprint
+            let reference = fingerprint.hexadecimal
+            output.append(PskCandidate(reference: reference, mode: .trusted, psk: peer.psk, expectedPeer: peer.identity))
+            if !direct.contains(fingerprint), let previous = try? session.ring.previousPsk(fingerprint) {
+                output.append(PskCandidate(reference: reference, mode: .trusted, psk: previous, expectedPeer: peer.identity))
+            }
+        }
+        for (reference, invite) in session.invites where !invite.isExpired(at: seconds) {
+            output.append(PskCandidate(reference: reference, mode: .pairing, psk: invite.psk, expectedPeer: nil))
+        }
+        return output
+    }
+
+    private func accept(_ connection: any Connection) async {
+        let now = clock()
+        recentInbound.removeAll { now - $0 >= 60_000 }
+        guard session != nil, inbound.count < policy.inboundLimit, recentInbound.count < policy.inboundPerMinute else {
+            await connection.close()
+            return
+        }
+        let id = UUID()
+        inbound.insert(id)
+        recentInbound.append(now)
+        tasks[id] = Task {
+            await self.track(connection) { await self.serve(connection, id) }
+            self.tasks[id] = nil
+            self.inbound.remove(id)
+        }
+    }
+
+    private func serve(_ connection: any Connection, _ id: UUID) async {
+        guard let identity = session?.state.identity,
+              let channel = try? await SecureChannel.respond(connection, identity: identity, candidates: { await self.candidates() })
+        else { return }
+        do {
+            switch channel.mode {
+            case .pairing: try await servePairing(channel)
+            case .trusted: try await serveTrusted(channel, id)
+            case .beam: break
+            }
+        } catch {}
+        await channel.close()
+    }
+
+    private func servePairing(_ channel: SecureChannel) async throws {
+        guard let reference = channel.candidateReference, let invite = session?.invites.removeValue(forKey: reference) else { return }
+        snapshot.invite = nil
+        snapshot.pairing = .connecting
+        publish()
+        do {
+            try await runPairing(channel, kind: invite.kind, isInitiator: false)
+        } catch {
+            guard session != nil else { return }
+            snapshot.pairing = .failed(.rejected)
+            publish()
+        }
+    }
+
+    private func serveTrusted(_ channel: SecureChannel, _ id: UUID) async throws {
+        guard let peer = allPeers().first(where: { $0.identity == channel.peer }) else { return }
+        guard var message = try await withDeadline(policy.openingMessage, { try await channel.receive() }) ?? nil else { return }
+        if message == LanProbe.probe {
+            try await channel.send(LanProbe.unavailable)
+            guard let next = try await withDeadline(policy.openingMessage, { try await channel.receive() }) ?? nil else { return }
+            message = next
+        }
+        if Ring.isRingMessage(message) {
+            guard peer.kind == .ownDevice, session?.ring.isMember(peer.identity.fingerprint) == true else { return }
+            try await answerRing(channel, message)
+        } else if message.first != TextMessage.tag {
+            await receive(channel, from: peer, message, id)
+        }
+    }
+
+    private func receive(_ channel: SecureChannel, from peer: Peer, _ message: Data, _ id: UUID) async {
+        guard let journal = session?.journal, let key = try? TransferReceiver.resumeKey(sender: channel.peer, offer: message) else { return }
+        let receiver = TransferReceiver(store: IncomingStore(staging: storage.staging, received: storage.received), journal: journal)
+        do {
+            let outcome = try await receiver.receive(channel, offer: message) { offer in
+                await self.decide(offer, from: peer, id: id, key: key)
+            } onProgress: { progress in
+                await self.report(progress, for: key)
+            }
+            switch outcome {
+            case .completed(_, let failed): finish(key, failed.isEmpty ? .done : .failed)
+            case .declined: finish(key, .declined)
+            case .cancelled: finish(key, .cancelled)
+            case .parked:
+                update(key) { $0.status = .resuming }
+                expireLater(key, journal)
+            }
+        } catch is CancellationError {
+            finish(key, .cancelled)
+        } catch {
+            finish(key, .failed)
+        }
+    }
+
+    private func expireLater(_ key: String, _ journal: ResumeJournal) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(ResumeJournal.lifetimeMilliseconds + 60_000))
+            await journal.sweep()
+            await self?.expire(key)
+        }
+    }
+
+    private func expire(_ key: String) {
+        guard let id = rows[key], snapshot.transfers.first(where: { $0.id == id })?.status == .resuming else { return }
+        finish(key, .failed)
+    }
+
+    private func decide(_ offer: IncomingOffer, from peer: Peer, id: UUID, key: String) async -> OfferDecision {
+        let everything = OfferDecision.accept(Set(offer.entries.map(\.index)))
+        if offer.isResumed, let row = rows[key] {
+            rowTasks[row] = id
+            update(key) { $0.status = .transferring }
+            return everything
+        }
+        rows[key] = id
+        snapshot.transfers.insert(TransferSummary(
+            id: id, direction: .incoming, peerLabel: peer.label, firstName: offer.entries[0].displayPath, fileCount: offer.entries.count,
+            totalBytes: offer.totalBytes, status: offer.isResumed ? .transferring : .waiting
+        ), at: 0)
+        publish()
+        if offer.isResumed { return everything }
+        await promptGate.enter()
+        let question = Question<Bool>()
+        offerAnswer = question
+        snapshot.offerQuestion = OfferQuestion(
+            transfer: id, peerLabel: peer.label, peerId: peer.identity.beemId,
+            files: offer.entries.map { OfferedFile(path: $0.displayPath, size: $0.size, isRisky: $0.isRisky) },
+            totalBytes: offer.totalBytes, note: offer.note
+        )
+        publish()
+        let accepted = session == nil ? false : await question.wait(policy.question, fallback: false)
+        offerAnswer = nil
+        snapshot.offerQuestion = nil
+        publish()
+        await promptGate.leave()
+        return accepted ? everything : .decline(.user)
+    }
+
+    private func report(_ progress: TransferProgress, for key: String) {
+        update(key) { row in
+            row.status = .transferring
+            row.bytesDone = progress.bytesDone
+            row.totalBytes = progress.totalBytes
+        }
+    }
+
+    private func finish(_ key: String, _ status: TransferStatus) {
+        update(key) { row in
+            row.status = status
+            if status == .done { row.bytesDone = row.totalBytes }
+        }
+        if let id = rows.removeValue(forKey: key) { rowTasks[id] = nil }
+    }
+
+    private func update(_ key: String, _ change: (inout TransferSummary) -> Void) {
+        guard let id = rows[key] else { return }
+        update(id, change)
+    }
+
+    private func update(_ id: UUID, _ change: (inout TransferSummary) -> Void) {
+        guard let index = snapshot.transfers.firstIndex(where: { $0.id == id }) else { return }
+        change(&snapshot.transfers[index])
+        publish()
+    }
+
+    private func prepareAndSend(_ id: UUID, _ items: [OutboxItem], _ device: Data) async {
+        do {
+            let stored = items.map { OutgoingRecord.Item(path: $0.path, size: $0.size, storedName: $0.storedName) }
+            let files = diskFiles(stored)
+            var hashes = [Data]()
+            for file in files { hashes.append(try await FileDigest.compute(file)) }
+            let identifier = try CoreCrypto.randomBytes(TransferLimits.identifierLength)
+            let offer = try TransferSender.offer(files: files, hashes: hashes, note: "", identifier: identifier)
+            let record = OutgoingRecord(identifier: identifier, peer: device, items: stored, offer: offer, touchedAt: clock())
+            try remember(record)
+            update(id) { $0.status = .waiting }
+            await deliver(id, record, isResumable: false)
+        } catch {
+            guard session != nil else { return }
+            update(id) { $0.status = error is CancellationError ? .cancelled : .failed }
+            storage.discard(outbox: items.map(\.storedName))
+        }
+    }
+
+    private func resumeSending(_ record: OutgoingRecord) {
+        guard let peer = allPeers().first(where: { $0.identity.fingerprint == record.peer }),
+              (0...ResumeJournal.lifetimeMilliseconds).contains(clock() - record.touchedAt)
+        else {
+            forget(record)
+            return
+        }
+        let id = UUID()
+        snapshot.transfers.insert(TransferSummary(
+            id: id, direction: .outgoing, peerLabel: peer.label, firstName: record.items[0].path, fileCount: record.items.count,
+            totalBytes: record.items.reduce(0) { $0 + $1.size }, status: .resuming
+        ), at: 0)
+        publish()
+        tasks[id] = Task {
+            await self.deliver(id, record, isResumable: true)
+            self.tasks[id] = nil
+        }
+    }
+
+    private func deliver(_ id: UUID, _ record: OutgoingRecord, isResumable: Bool) async {
+        let files = diskFiles(record.items)
+        var resumable = isResumable
+        var attempt = 0
+        var status = TransferStatus.failed
+        attempts: while attempt < policy.sendAttempts {
+            attempt += 1
+            do {
+                guard let peer = allPeers().first(where: { $0.identity.fingerprint == record.peer }) else { break }
+                let outcome = try await withTrustedChannel(to: peer) { channel in
+                    try await TransferSender().send(channel, files: files, offer: record.offer) { progress in
+                        await self.reportSending(progress, id, record)
+                    }
+                }
+                switch outcome {
+                case .completed(_, let failed):
+                    status = failed.isEmpty ? .done : .failed
+                    break attempts
+                case .declined:
+                    status = .declined
+                    break attempts
+                case .cancelled:
+                    status = .cancelled
+                    break attempts
+                case .interrupted: resumable = true
+                }
+            } catch is CancellationError {
+                status = .cancelled
+                break
+            } catch {
+                guard resumable, !(error is OutgoingFileFailure) else { break }
+            }
+            guard session != nil, attempt < policy.sendAttempts, resumable else { break }
+            update(id) { $0.status = .resuming }
+            if (try? await Task.sleep(for: policy.retryDelay(attempt))) == nil {
+                status = .cancelled
+                break
+            }
+        }
+        guard session != nil else { return }
+        update(id) { row in
+            row.status = status
+            if status == .done { row.bytesDone = row.totalBytes }
+        }
+        forget(record)
+    }
+
+    private func reportSending(_ progress: TransferProgress, _ id: UUID, _ record: OutgoingRecord) {
+        update(id) { row in
+            row.status = .transferring
+            row.bytesDone = progress.bytesDone
+            row.totalBytes = progress.totalBytes
+        }
+        guard let index = session?.state.outgoing.firstIndex(where: { $0.identifier == record.identifier }),
+              clock() - session!.state.outgoing[index].touchedAt > 60_000
+        else { return }
+        session!.state.outgoing[index].touchedAt = clock()
+        try? persist()
+    }
+
+    private func remember(_ record: OutgoingRecord) throws {
+        try requireSession()
+        session!.state.outgoing.append(record)
+        try persist()
+    }
+
+    private func forget(_ record: OutgoingRecord) {
+        session?.state.outgoing.removeAll { $0.identifier == record.identifier }
+        storage.discard(outbox: record.items.map(\.storedName))
+        try? persist()
+    }
+
+    private func diskFiles(_ items: [OutgoingRecord.Item]) -> [DiskOutgoingFile] {
+        items.map { DiskOutgoingFile(path: $0.path, size: $0.size, location: storage.outbox.file($0.storedName)) }
+    }
+}
+
+enum LanProbe {
+    static let probe = Data([0x40])
+    static let unavailable = Data([0x42])
+}
+
+final class Question<Answer: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Answer?
+    private var waiter: CheckedContinuation<Answer, Never>?
+
+    func answer(_ answer: Answer) {
+        lock.lock()
+        guard value == nil else {
+            lock.unlock()
+            return
+        }
+        value = answer
+        let waiter = waiter
+        self.waiter = nil
+        lock.unlock()
+        waiter?.resume(returning: answer)
+    }
+
+    func wait(_ limit: Duration, fallback: Answer) async -> Answer {
+        let timer = Task {
+            try await Task.sleep(for: limit)
+            answer(fallback)
+        }
+        defer { timer.cancel() }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                lock.lock()
+                if let value {
+                    lock.unlock()
+                    continuation.resume(returning: value)
+                } else {
+                    waiter = continuation
+                    lock.unlock()
+                }
+            }
+        } onCancel: {
+            answer(fallback)
+        }
+    }
+}

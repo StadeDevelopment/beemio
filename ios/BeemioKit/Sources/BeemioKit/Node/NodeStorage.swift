@@ -1,0 +1,71 @@
+import Foundation
+import StadeStorage
+
+public enum NodeStorageFailure: Error, Equatable, Sendable {
+    case notRegularFile
+}
+
+struct NodeStorage: Sendable {
+    let vault: ProtectedDirectory
+    let staging: ProtectedDirectory
+    let outbox: ProtectedDirectory
+    let received: ProtectedDirectory
+
+    init(root: URL) throws {
+        vault = try ProtectedDirectory(url: root.appendingPathComponent("vault", isDirectory: true))
+        staging = try ProtectedDirectory(url: root.appendingPathComponent("staging", isDirectory: true))
+        outbox = try ProtectedDirectory(url: root.appendingPathComponent("outbox", isDirectory: true))
+        received = try ProtectedDirectory(url: root.appendingPathComponent("received", isDirectory: true))
+    }
+
+    func importFile(_ source: URL, named name: String) throws -> OutboxItem {
+        let resolved = source.resolvingSymlinksInPath()
+        guard try resolved.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { throw NodeStorageFailure.notRegularFile }
+        let identifier = UUID()
+        let stored = identifier.uuidString + ".out"
+        let target = outbox.file(stored)
+        try FileManager.default.copyItem(at: resolved, to: target)
+        #if os(iOS)
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: target.path)
+        #endif
+        let size = Int64(try target.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
+        let clean = FileNames.segment(name)
+        return OutboxItem(id: identifier, path: clean, size: size, isRisky: FileNames.isRisky(clean), storedName: stored)
+    }
+
+    func discard(outbox names: [String]) {
+        for name in names { try? FileManager.default.removeItem(at: outbox.file(name)) }
+    }
+
+    func keepOnly(outbox names: Set<String>) {
+        let present = (try? FileManager.default.contentsOfDirectory(atPath: outbox.url.path)) ?? []
+        discard(outbox: present.filter { !names.contains($0) })
+    }
+
+    func eraseEverything() {
+        for directory in [staging, outbox, received] {
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.url.path)) ?? [] {
+                try? FileManager.default.removeItem(at: directory.file(name))
+            }
+        }
+    }
+
+    func receivedFiles() -> [ReceivedFile] {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        let root = received.url.resolvingSymlinksInPath()
+        guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys)) else { return [] }
+        let depth = root.pathComponents.count
+        var files = [ReceivedFile]()
+        for case let url as URL in walker {
+            guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true,
+                  !url.lastPathComponent.hasSuffix(".partial")
+            else { continue }
+            let path = url.resolvingSymlinksInPath().pathComponents.dropFirst(depth).joined(separator: "/")
+            files.append(ReceivedFile(
+                url: url, path: path, size: Int64(values.fileSize ?? 0),
+                modifiedAt: values.contentModificationDate ?? .distantPast, isRisky: FileNames.isRisky(url.lastPathComponent)
+            ))
+        }
+        return files.sorted { ($0.modifiedAt, $0.path) > ($1.modifiedAt, $1.path) }
+    }
+}

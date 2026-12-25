@@ -78,6 +78,12 @@ actor ResumeJournal {
         try? persist()
     }
 
+    func discard(_ key: String) {
+        guard !active.contains(key), let record = records.first(where: { $0.key == key }) else { return }
+        drop(record)
+        try? persist()
+    }
+
     func sweep() {
         let now = clock()
         let expired = records.filter { !active.contains($0.key) && Self.isExpired($0, in: directory, at: now) }
