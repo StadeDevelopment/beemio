@@ -27,7 +27,7 @@ struct DevicesScreen: View {
                 ) { model.copy(model.snapshot.beemId) } trailing: {
                     Image(systemName: "doc.on.doc").accessibilityLabel(model.strings(.copy))
                 }
-                Text(model.strings(.idExplainer)).font(StadeFont.bodySmall).foregroundStyle(.secondary).padding(12)
+                Text(model.strings(.idExplainer)).font(StadeFont.bodySmall).modifier(QuietText()).padding(12)
                 group(.myDevices, .ownDevice, .pairDevice)
                 group(.contacts, .contact, .addContact)
             }

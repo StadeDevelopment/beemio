@@ -128,7 +128,7 @@ struct OfferQuestionView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(model.strings(.incomingTitle)).font(StadeFont.titleLarge).accessibilityAddTraits(.isHeader)
                 Text(model.strings(.incomingBody, question.peerLabel))
-                Text(question.peerId).font(StadeFont.bodySmall.monospaced()).foregroundStyle(.secondary)
+                Text(question.peerId).font(StadeFont.bodySmall.monospaced()).modifier(QuietText())
                 if question.files.contains(where: \.isRisky) {
                     Notice(title: model.strings(.riskyFile), message: model.strings(.riskyFiles))
                 }

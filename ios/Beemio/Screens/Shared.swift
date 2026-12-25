@@ -61,10 +61,51 @@ struct RemoveButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage).font(.footnote.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
+            Image(systemName: systemImage).font(.footnote.weight(.semibold)).modifier(IconTarget())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+struct IconTarget: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape([.interaction, .accessibility], Rectangle())
+    }
+}
+
+struct TextButton: View {
+    let title: String
+    var role: ButtonRole?
+    let action: () -> Void
+
+    var body: some View {
+        Button(role: role, action: action) {
+            Text(title).modifier(IconTarget())
+        }
+    }
+}
+
+struct QuietText: ViewModifier {
+    @Environment(\.stadePalette) private var palette
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(palette.onSurfaceVariant.color)
+    }
+}
+
+struct TappableField: ViewModifier {
+    @FocusState private var isFocused: Bool
+    var isInvalid = false
+
+    func body(content: Content) -> some View {
+        content
+            .focused($isFocused)
+            .modifier(StadeFieldBackground(isInvalid: isInvalid))
+            .contentShape(Rectangle())
+            .onTapGesture { isFocused = true }
     }
 }
 
@@ -118,7 +159,7 @@ struct CodeEntry: View {
             .font(.footnote.monospaced())
             .accessibilityIdentifier(identifier)
             .padding(.vertical, 8)
-            .modifier(StadeFieldBackground())
+            .modifier(TappableField())
         HStack(spacing: 12) {
             PasteButton(payloadType: String.self) { values in
                 let pasted = values.first ?? ""

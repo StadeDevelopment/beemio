@@ -44,19 +44,29 @@ struct ActivityScreen: View {
     @ViewBuilder private var files: some View {
         let received = model.received
         if received.isEmpty {
-            Text(model.strings(.receivedEmpty)).foregroundStyle(.secondary).padding(12)
+            Text(model.strings(.receivedEmpty)).modifier(QuietText()).padding(12)
         }
         ForEach(Array(received.enumerated()), id: \.element.id) { index, file in
-            StadeRow(
-                title: file.path, subtitle: model.size(file.size) + (file.isRisky ? " · " + model.strings(.riskyFile) : ""),
-                systemImage: file.isRisky ? "exclamationmark.triangle.fill" : "doc.fill", position: .at(index, of: received.count)
-            ) {
-                ShareLink(item: file.url) { Image(systemName: "square.and.arrow.up").frame(minWidth: 44, minHeight: 44) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(model.strings(.share) + " " + file.path)
-                RemoveButton(label: model.strings(.delete) + " " + file.path, systemImage: "trash") { deleting = file }
+            Button { preview = file.url } label: {
+                StadeRow(
+                    title: file.path, subtitle: model.size(file.size) + (file.isRisky ? " · " + model.strings(.riskyFile) : ""),
+                    systemImage: file.isRisky ? "exclamationmark.triangle.fill" : "doc.fill", position: .at(index, of: received.count)
+                ) { Color.clear.frame(width: 88) }
             }
-            .onTapGesture { if !file.isRisky { preview = file.url } }
+            .buttonStyle(StadePressStyle())
+            .disabled(file.isRisky)
+            .accessibilityIdentifier("received-\(index)")
+            .overlay(alignment: .trailing) {
+                HStack(spacing: 0) {
+                    ShareLink(item: file.url) { Image(systemName: "square.and.arrow.up").modifier(IconTarget()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(model.strings(.share) + " " + file.path)
+                        .accessibilityIdentifier("share-\(index)")
+                    RemoveButton(label: model.strings(.delete) + " " + file.path, systemImage: "trash") { deleting = file }
+                        .accessibilityIdentifier("delete-\(index)")
+                }
+                .padding(.trailing, 16)
+            }
         }
     }
 }

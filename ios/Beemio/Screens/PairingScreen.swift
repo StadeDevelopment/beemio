@@ -44,7 +44,7 @@ struct PairingScreen: View {
                 ProgressView()
                 Text(model.strings(.pairConnecting))
                 Spacer()
-                Button(model.strings(.cancel)) { Task { await model.perform { await $0.cancelPairing() } } }
+                TextButton(title: model.strings(.cancel)) { Task { await model.perform { await $0.cancelPairing() } } }
             }
             .padding(12)
         case .paired(let label):
@@ -102,7 +102,7 @@ private struct ShowCodeView: View {
                         Button(model.strings(.showCode), action: create).buttonStyle(StadeFilledButtonStyle())
                     }
                 }
-                Text(model.strings(.showCodeHint)).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                Text(model.strings(.showCodeHint)).multilineTextAlignment(.center).modifier(QuietText())
                 Button(model.strings(.copy)) { model.copy(invite.code, expiresAfter: 120) }
                     .buttonStyle(StadeFilledButtonStyle(.tonal))
                     .accessibilityIdentifier("copyCode")
@@ -149,7 +149,7 @@ private struct EnterCodeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(model.strings(.enterCodeHint)).foregroundStyle(.secondary)
+            Text(model.strings(.enterCodeHint)).modifier(QuietText())
             CodeScanner { scanned in connect(scanned) }
             CodeEntry(
                 code: $code, label: model.strings(.codeField), action: model.strings(.connect), identifier: "code",

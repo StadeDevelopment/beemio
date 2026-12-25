@@ -17,7 +17,7 @@ struct TextScreen: View {
                 .focused($isWriting)
                 .accessibilityIdentifier("text")
                 .padding(.vertical, 14)
-                .modifier(StadeFieldBackground(isInvalid: isTooLong))
+                .modifier(TappableField(isInvalid: isTooLong))
                 .padding(.top, 8)
             if isTooLong { ErrorText(text: model.strings(.textTooLong)).padding(12) }
             Recipients(target: $target)

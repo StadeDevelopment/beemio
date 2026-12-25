@@ -34,7 +34,7 @@ struct SettingsScreen: View {
                     title: model.strings(.scramblePad), subtitle: model.strings(.scramblePadBody), systemImage: "shuffle",
                     isOn: $model.scramblesPad, position: .bottom, identifier: "scramblePad"
                 )
-                Text(model.strings(.autoLockHint)).font(StadeFont.bodySmall).foregroundStyle(.secondary).padding(12)
+                Text(model.strings(.autoLockHint)).font(StadeFont.bodySmall).modifier(QuietText()).padding(12)
 
                 StadeSectionLabel(model.strings(.sectionAppearance))
                 choice(.theme, "circle.lefthalf.filled", .top, selection: $model.theme, AppTheme.allCases) {
@@ -69,7 +69,7 @@ struct SettingsScreen: View {
                 }
                 .multilineTextAlignment(.center)
                 .font(StadeFont.bodySmall)
-                .foregroundStyle(.secondary)
+                .modifier(QuietText())
                 .frame(maxWidth: .infinity)
                 .padding(.top, 28)
             }
@@ -123,10 +123,13 @@ struct SettingsScreen: View {
             }
         } label: {
             StadeRow(title: model.strings(title), subtitle: label(selection.wrappedValue), systemImage: symbol, position: position) {
-                Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote).modifier(QuietText()).accessibilityHidden(true)
             }
         }
         .buttonStyle(StadePressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(model.strings(title))
+        .accessibilityValue(label(selection.wrappedValue))
         .accessibilityIdentifier(title.rawValue)
     }
 
@@ -166,7 +169,7 @@ struct LicensesScreen: View {
     var body: some View {
         Screen {
             if let catalog {
-                Text(model.strings(.licensesIntro)).foregroundStyle(.secondary).padding(12)
+                Text(model.strings(.licensesIntro)).modifier(QuietText()).padding(12)
                 ForEach(Array(catalog.components.enumerated()), id: \.element.id) { index, component in
                     NavigationLink { LicenseScreen(catalog: catalog, component: component) } label: {
                         StadeRow(

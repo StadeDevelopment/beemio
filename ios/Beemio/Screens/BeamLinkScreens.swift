@@ -77,14 +77,14 @@ struct OpenBeamScreen: View {
         Screen {
             OfflineNotice()
             VStack(alignment: .leading, spacing: 16) {
-                Text(model.strings(.beamOpenHint)).foregroundStyle(.secondary)
+                Text(model.strings(.beamOpenHint)).modifier(QuietText())
                 switch model.snapshot.beamOpening {
                 case .connecting, .connected:
                     HStack(spacing: 12) {
                         ProgressView()
                         Text(model.strings(.beamConnecting))
                         Spacer()
-                        Button(model.strings(.cancel)) { Task { await model.perform { await $0.cancelBeamOpening() } } }
+                        TextButton(title: model.strings(.cancel)) { Task { await model.perform { await $0.cancelBeamOpening() } } }
                     }
                 case .failed(let problem):
                     ErrorText(text: model.strings(problem.text))
@@ -144,6 +144,6 @@ extension BeamProblem {
 extension AppModel {
     func name(of lifetime: BeamLifetime) -> String {
         Duration.seconds(lifetime.rawValue)
-            .formatted(.units(allowed: lifetime == .tenMinutes ? [.minutes] : [.hours], width: .abbreviated).locale(language.locale))
+            .formatted(.units(allowed: [lifetime == .tenMinutes ? .minutes : .hours], width: .abbreviated).locale(language.locale))
     }
 }

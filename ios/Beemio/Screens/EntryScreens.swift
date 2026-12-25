@@ -18,7 +18,7 @@ struct OnboardingScreen: View {
                             Task { await model.create(label: label, pin: pin) }
                         }
                         if model.busy { ProgressView().accessibilityLabel(model.strings(.loading)) }
-                        Button(model.strings(.back)) { choosesPin = false }.frame(minHeight: 44).disabled(model.busy)
+                        TextButton(title: model.strings(.back)) { choosesPin = false }.disabled(model.busy)
                     }
                 } else {
                     welcome
@@ -45,7 +45,7 @@ struct OnboardingScreen: View {
                     .autocorrectionDisabled()
                     .submitLabel(.done)
                     .accessibilityIdentifier("deviceName")
-                    .modifier(StadeFieldBackground())
+                    .modifier(TappableField())
             }
             Button(model.strings(.getStarted)) { choosesPin = true }
                 .buttonStyle(StadeFilledButtonStyle())
@@ -101,8 +101,7 @@ struct ResetButton: View {
     @Binding var confirms: Bool
 
     var body: some View {
-        Button(model.strings(.reset), role: .destructive) { confirms = true }
-            .frame(minHeight: 44)
+        TextButton(title: model.strings(.reset), role: .destructive) { confirms = true }
             .accessibilityIdentifier("reset")
             .modifier(ResetAlert(confirms: $confirms))
     }
