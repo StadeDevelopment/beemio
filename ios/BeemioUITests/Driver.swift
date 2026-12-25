@@ -12,7 +12,7 @@ class BeemioUITestCase: XCTestCase {
 
     func launch(_ language: String = "en", theme: String = "light", extra: [String] = []) {
         app.terminate()
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-ui.locale", language, "-ui.themeMode", theme] + extra
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-ui.locale", language, "-ui.themeMode", theme, "-security.scramblePad", "YES"] + extra
         app.launch()
     }
 

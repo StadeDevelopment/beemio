@@ -12,4 +12,5 @@ cp -R "$derived/Build/Products" "$work/Products"
 description="$(find "$work/Products" -maxdepth 1 -name '*.xctestrun' | head -1)"
 cd "$work"
 xcodebuild test-without-building -xctestrun "$description" -destination "id=$simulator" \
-  -collect-test-diagnostics never "$@"
+  -collect-test-diagnostics never "$@" \
+  | sed -E '/Tap Target|Synthesize event/d'
