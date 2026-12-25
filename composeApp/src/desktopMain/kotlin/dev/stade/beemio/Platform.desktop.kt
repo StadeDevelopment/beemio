@@ -28,5 +28,4 @@ actual val platformName: String = System.getProperty("os.name").lowercase().let 
 }
 
 actual fun defaultDeviceLabel(): String =
-    runCatching { InetAddress.getLocalHost().hostName.substringBefore('.') }.getOrNull()
-        ?.takeIf { it.isNotBlank() } ?: "Computer"
+    defaultDeviceLabel(platformName, ::macHostName) { InetAddress.getLocalHost().hostName }
