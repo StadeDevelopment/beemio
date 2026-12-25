@@ -8,6 +8,7 @@ public actor PipeEnd: Connection {
     private var other: PipeEnd?
     private var isClosed = false
     public private(set) var sent = [Data]()
+    public var isOpen: Bool { !isClosed }
     private var budget: Int?
 
     public static func pair() async -> (PipeEnd, PipeEnd) {

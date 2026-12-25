@@ -78,12 +78,16 @@ struct PairingSession: Sendable {
             peerId: channel.peer.beemId
         )
         let matches = await confirm(prompt)
-        try await channel.send(Data([Self.confirmationTag, matches ? 1 : 0]))
+        let sending = await Result.capturing { try await channel.send(Data([Self.confirmationTag, matches ? 1 : 0])) }
         guard matches else { return .declined }
 
-        guard let answer = try await withDeadline(confirmationTimeout, { try await channel.receive() }) ?? nil else { return .timedOut }
+        guard let answer = try await withDeadline(confirmationTimeout, { try await channel.receive() }) ?? nil else {
+            try sending.get()
+            return .timedOut
+        }
         try require(answer.count == 2 && answer.first == Self.confirmationTag, "expected pairing confirmation")
         guard answer.last == 1 else { return .peerDeclined }
+        try sending.get()
 
         return .paired(Peer(
             identity: channel.peer,
@@ -94,5 +98,15 @@ struct PairingSession: Sendable {
             psk: try Self.trustedPsk(channelBinding: channel.channelBinding),
             pairedAt: now
         ))
+    }
+}
+
+private extension Result where Success == Void, Failure == any Error {
+    static func capturing(_ operation: () async throws -> Void) async -> Self {
+        do {
+            return .success(try await operation())
+        } catch {
+            return .failure(error)
+        }
     }
 }

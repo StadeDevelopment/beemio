@@ -98,6 +98,25 @@ final class PairingGoldenTests: XCTestCase {
         async let second = PairingSession().run(receiving, kind: .contact, device: device, now: 1) { _ in true }
         guard case .declined = try await first, case .peerDeclined = try await second else { return XCTFail("both sides must see the refusal") }
     }
+
+    func testARefusalIsSeenEvenWhenTheOtherSideHasAlreadyLeft() async throws {
+        let people = try TestPeople()
+        let (left, right) = await PipeEnd.pair()
+        let a = Data(repeating: 1, count: 32)
+        let b = Data(repeating: 2, count: 32)
+        let sending = SecureChannel(connection: left, keys: sessionKeys(send: a, receive: b, peer: people.bob.publicIdentity, mode: .pairing))
+        let receiving = SecureChannel(connection: right, keys: sessionKeys(send: b, receive: a, peer: people.alice.publicIdentity, mode: .pairing))
+        let device = DeviceInfo(label: "x", platform: "ios", onionKey: Data(count: 32))
+        let second = Task {
+            try await PairingSession().run(receiving, kind: .contact, device: device, now: 1) { _ in
+                while await left.isOpen { try? await Task.sleep(for: .milliseconds(5)) }
+                return true
+            }
+        }
+        let first = try await PairingSession().run(sending, kind: .contact, device: device, now: 1) { _ in false }
+        await sending.close()
+        guard case .declined = first, case .peerDeclined = try await second.value else { return XCTFail("both sides must see the refusal") }
+    }
 }
 
 final class RingGoldenTests: XCTestCase {

@@ -7,7 +7,11 @@ import XCTest
 
 final class ReceiverTests: XCTestCase {
     private let folder = temporaryFolder()
-    private let clock = TestClock()
+    private var clock = TestClock()
+
+    override func setUp() {
+        clock = TestClock()
+    }
 
     override func tearDown() {
         try? FileManager.default.removeItem(at: folder)
