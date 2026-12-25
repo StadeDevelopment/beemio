@@ -92,10 +92,16 @@ final class Phone {
 
 extension XCTestCase {
     @MainActor
-    func capture(_ name: String, _ view: some View, _ model: AppModel, style: UIUserInterfaceStyle = .light) async throws {
+    func capture(_ name: String, _ view: some View, _ model: AppModel, style: UIUserInterfaceStyle = .light, size: CGSize? = nil) async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = style
+        if let size {
+            window.frame = CGRect(origin: .zero, size: size)
+            window.traitOverrides.horizontalSizeClass = size.width > 600 ? .regular : .compact
+            window.traitOverrides.verticalSizeClass = .regular
+            window.traitOverrides.userInterfaceIdiom = .pad
+        }
         window.rootViewController = UIHostingController(
             rootView: view.environment(model).environment(\.locale, model.language.locale)
         )

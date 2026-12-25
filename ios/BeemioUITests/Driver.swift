@@ -64,4 +64,12 @@ class BeemioUITestCase: XCTestCase {
         app.alerts.buttons[confirm].tap()
         XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 15))
     }
+
+    func capture(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
 }

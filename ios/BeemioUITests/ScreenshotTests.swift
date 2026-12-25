@@ -27,6 +27,13 @@ final class ScreenshotTests: BeemioUITestCase {
         enter(pin)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 20))
         capture(prefix + "beam")
+        for (screen, name) in [("openText", "text"), ("openBeam", "open-link")] {
+            reveal(app.buttons[screen])
+            app.buttons[screen].tap()
+            XCTAssertTrue(element("offline").waitForExistence(timeout: 5))
+            capture(prefix + name)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
         tab(1)
         capture(prefix + "devices")
         reveal(app.buttons["pairDevice"])
@@ -43,13 +50,5 @@ final class ScreenshotTests: BeemioUITestCase {
         capture(prefix + "settings")
         reveal(app.buttons["reset"])
         capture(prefix + "settings-about")
-    }
-
-    private func capture(_ name: String) {
-        Thread.sleep(forTimeInterval: 0.8)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
