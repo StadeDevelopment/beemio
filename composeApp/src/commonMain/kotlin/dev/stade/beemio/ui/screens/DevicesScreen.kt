@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.stade.beemio.core.DeviceLabel
 import dev.stade.beemio.core.PairKind
 import dev.stade.beemio.ui.BeemController
 import dev.stade.beemio.ui.BeemUiState
@@ -150,7 +151,7 @@ fun DevicesScreen(state: BeemUiState, controller: BeemController, bottomPadding:
             text = {
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.take(32) },
+                    onValueChange = { text = DeviceLabel.fit(it) },
                     singleLine = true,
                     label = { Text(strings.deviceName) },
                     modifier = Modifier.fillMaxWidth()

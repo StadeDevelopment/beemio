@@ -103,7 +103,7 @@ object Ring {
             .u32(state.records.size.toLong())
         for (r in state.records.values) {
             w.bytes(r.identity.encoded())
-                .text(r.label.take(32))
+                .text(DeviceLabel.fit(r.label, DeviceLabel.MAX_RING_BYTES))
                 .text(r.platform.take(16))
                 .bytes(r.onionKey)
                 .u64(r.revision)
@@ -124,7 +124,7 @@ object Ring {
         repeat(count.toInt()) {
             val identity = PublicIdentity.decode(r.bytes(PUBLIC_IDENTITY_LEN))
             val labelBytes = r.shortBytes()
-            protocol(labelBytes.size <= 128) { "label too long" }
+            protocol(labelBytes.size <= DeviceLabel.MAX_RING_BYTES) { "label too long" }
             val label = labelBytes.decodeToString().filter { it.code >= 0x20 && it.code != 0x7F }.trim().ifEmpty { "Device" }
             val platform = r.text().take(16)
             val onion = r.bytes(ONION_KEY_LEN)

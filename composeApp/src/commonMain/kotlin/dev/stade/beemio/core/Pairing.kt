@@ -5,7 +5,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val PAIR_INFO = 0x10
 private const val PAIR_CONFIRM = 0x11
-private const val MAX_LABEL_BYTES = 64
 private const val INFO_TIMEOUT_MS = 30_000L
 private const val CONFIRM_TIMEOUT_MS = 180_000L
 private val TRUSTED_PSK_INFO = "beemio trusted psk v1".encodeToByteArray()
@@ -41,13 +40,13 @@ class PairingSession(private val crypto: CryptoApi) {
         check(channel.mode == HandshakeMode.Pairing) { "channel is not a pairing channel" }
         channel.send(
             ByteWriter().u8(PAIR_INFO)
-                .text(me.label.take(32)).text(me.platform.take(16)).bytes(me.onionKey).toByteArray()
+                .text(DeviceLabel.fit(me.label)).text(me.platform.take(16)).bytes(me.onionKey).toByteArray()
         )
         val infoBytes = withTimeoutOrNull(INFO_TIMEOUT_MS) { channel.receive() } ?: return PairingResult.TimedOut
         val r = ByteReader(infoBytes)
         protocol(r.u8() == PAIR_INFO) { "expected pairing info" }
         val labelBytes = r.shortBytes()
-        protocol(labelBytes.size <= MAX_LABEL_BYTES) { "label too long" }
+        protocol(labelBytes.size <= DeviceLabel.MAX_PAIRING_BYTES) { "label too long" }
         val label = labelBytes.decodeToString().filter { it.code >= 0x20 && it.code != 0x7F }.trim()
             .ifEmpty { "Device" }
         val platform = r.text().take(16)

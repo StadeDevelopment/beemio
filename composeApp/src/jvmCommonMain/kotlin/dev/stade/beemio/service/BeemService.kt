@@ -1,6 +1,7 @@
 package dev.stade.beemio.service
 
 import dev.stade.beemio.backgroundFailures
+import dev.stade.beemio.core.DeviceLabel
 import dev.stade.beemio.diag
 import dev.stade.beemio.core.DeviceInfo
 import dev.stade.beemio.core.HandshakeMode
@@ -311,7 +312,7 @@ class BeemService(
                 vault.setup(pin)
                 val fresh = OpaqueLocalIdentity.generate()
                 identity = fresh
-                this@BeemService.label = label.trim().take(32).ifEmpty { defaultDeviceLabel }
+                this@BeemService.label = DeviceLabel.fit(label.trim()).ifEmpty { DeviceLabel.fit(defaultDeviceLabel) }
                 ring.start(fresh.public, null, this@BeemService.label, platform, null, now())
                 persist()
                 publishIdentity()
@@ -407,12 +408,12 @@ class BeemService(
                 }
                 if (snapshot != null) {
                     identity = snapshot.identity
-                    label = snapshot.label
+                    label = DeviceLabel.fit(snapshot.label)
                     synchronized(peers) { peers.clear(); peers += snapshot.peers }
                     if (snapshot.onionKey != null) onionKey = snapshot.onionKey
                 } else {
                     identity = OpaqueLocalIdentity.generate()
-                    label = defaultDeviceLabel
+                    label = DeviceLabel.fit(defaultDeviceLabel)
                 }
                 val me = identity!!
                 ring.start(me.public, snapshot?.ring, label, platform, onionKey(), now())
@@ -835,7 +836,7 @@ class BeemService(
     }
 
     override fun renameDevice(label: String) {
-        val clean = label.trim().take(32)
+        val clean = DeviceLabel.fit(label.trim())
         if (clean.isEmpty()) return
         scope.launch {
             lock.withLock {

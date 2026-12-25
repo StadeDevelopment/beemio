@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.stade.beemio.core.DeviceLabel
 import dev.stade.beemio.ui.components.PrimaryButton
 import dev.stade.beemio.ui.UiSettings
 import dev.stade.beemio.ui.i18n.LocalStrings
@@ -97,7 +98,7 @@ fun OnboardingScreen(defaultLabel: String, generating: Boolean, onStart: (String
         Spacer(Modifier.height(40.dp))
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it.take(32) },
+            onValueChange = { name = DeviceLabel.fit(it) },
             label = { Text(strings.deviceName) },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
