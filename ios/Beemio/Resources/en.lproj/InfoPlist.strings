@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Beemio uses the camera to scan the pairing code on your other device.";
+"NSFaceIDUsageDescription" = "Beemio uses Face ID to unlock without typing your PIN.";

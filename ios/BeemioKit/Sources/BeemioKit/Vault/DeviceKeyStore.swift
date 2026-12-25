@@ -12,8 +12,8 @@ public struct KeychainDeviceKeyStore: DeviceKeyStore {
     private static let account = "device-key"
     private let store: KeychainStore
 
-    public init(namespace: KeychainNamespace) {
-        store = KeychainStore(namespace: namespace, purpose: "vault")
+    public init(namespace: KeychainNamespace, purpose: String = "vault") {
+        store = KeychainStore(namespace: namespace, purpose: purpose)
     }
 
     public func create() throws -> SecretBytes {

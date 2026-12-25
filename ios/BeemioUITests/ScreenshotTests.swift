@@ -1,0 +1,55 @@
+import XCTest
+
+final class ScreenshotTests: BeemioUITestCase {
+    func testMainScreens() throws {
+        startFresh()
+        for (language, theme) in [("en", "light"), ("tr", "light"), ("tr", "dark")] {
+            launch(language, theme: theme)
+            XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 15))
+            capture("\(language)-\(theme)-onboarding")
+        }
+        launch()
+        createIdentity()
+        for language in ["en", "tr"] {
+            for theme in ["light", "dark"] {
+                launch(language, theme: theme)
+                tour("\(language)-\(theme)-")
+            }
+        }
+        launch("tr", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        tour("tr-large-text-")
+        reset(confirm: "Sıfırla ve sil")
+    }
+
+    private func tour(_ prefix: String) {
+        XCTAssertTrue(app.buttons["digit-0"].waitForExistence(timeout: 15))
+        capture(prefix + "lock")
+        enter(pin)
+        XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 20))
+        capture(prefix + "beam")
+        tab(1)
+        capture(prefix + "devices")
+        reveal(app.buttons["pairDevice"])
+        app.buttons["pairDevice"].tap()
+        XCTAssertTrue(element("qr").waitForExistence(timeout: 10))
+        capture(prefix + "pair-show")
+        app.segmentedControls.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(element("cameraMissing").waitForExistence(timeout: 5))
+        capture(prefix + "pair-scan")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tab(2)
+        capture(prefix + "activity")
+        tab(3)
+        capture(prefix + "settings")
+        reveal(app.buttons["reset"])
+        capture(prefix + "settings-about")
+    }
+
+    private func capture(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
