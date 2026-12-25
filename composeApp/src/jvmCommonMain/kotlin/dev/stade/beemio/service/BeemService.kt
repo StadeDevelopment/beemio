@@ -53,6 +53,7 @@ import dev.stade.beemio.transfer.OfferDecision
 import dev.stade.beemio.transfer.OutgoingFile
 import dev.stade.beemio.transfer.ReceiveOutcome
 import dev.stade.beemio.transfer.SendOutcome
+import dev.stade.beemio.transfer.TransferCancelledByUser
 import dev.stade.beemio.transfer.TransferReceiver
 import dev.stade.beemio.transfer.TransferSender
 import dev.stade.beemio.transfer.hashFile
@@ -1557,7 +1558,7 @@ class BeemService(
     }
 
     override fun cancelTransfer(id: Long) {
-        jobs[id]?.cancel()
+        jobs[id]?.cancel(TransferCancelledByUser())
     }
 
     override fun setAskOwnDevices(enabled: Boolean) {

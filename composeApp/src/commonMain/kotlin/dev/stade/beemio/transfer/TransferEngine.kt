@@ -8,12 +8,15 @@ import dev.stade.beemio.core.protocol
 import dev.stade.beemio.crypto.CryptoApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val DECISION_TIMEOUT_MS = 5 * 60_000L
 private const val RESULT_TIMEOUT_MS = 120_000L
+private const val FAREWELL_TIMEOUT_MS = 2_000L
 const val IDLE_TIMEOUT_MS = 90_000L
 
 private class Received(val bytes: ByteArray?)
@@ -80,6 +83,24 @@ class ConnectionLostException(message: String) : Exception(message)
 
 class TransferParkedException(message: String) : Exception(message)
 
+class TransferCancelledByUser : CancellationException("cancelled by the user")
+
+private suspend fun <T> announcingUserCancel(channel: SecureChannel, exchange: suspend () -> T): T = try {
+    exchange()
+} catch (e: CancellationException) {
+    if (generateSequence<Throwable>(e) { it.cause }.any { it is TransferCancelledByUser }) {
+        withContext(NonCancellable) {
+            withTimeoutOrNull(FAREWELL_TIMEOUT_MS) {
+                runCatching {
+                    channel.send(TransferCodec.encode(TransferMessage.Cancel(CancelReason.User)))
+                    while (channel.receive() != null) Unit
+                }
+            }
+        }
+    }
+    throw e
+}
+
 sealed interface ReceiveOutcome {
     data class Completed(val saved: Map<Int, String>, val failed: Set<Int>) : ReceiveOutcome
     data object Declined : ReceiveOutcome
@@ -126,7 +147,14 @@ class TransferSender(private val crypto: CryptoApi) {
         val offerBytes = TransferCodec.encode(TransferMessage.OfferMsg(offer))
         require(offerBytes.size <= MAX_PLAINTEXT_FRAME) { "too many files for one transfer" }
         channel.send(offerBytes)
+        return announcingUserCancel(channel) { exchange(channel, files, onProgress) }
+    }
 
+    private suspend fun exchange(
+        channel: SecureChannel,
+        files: List<OutgoingFile>,
+        onProgress: (TransferProgress) -> Unit
+    ): SendOutcome {
         val answer = withTimeoutOrNull(DECISION_TIMEOUT_MS) { receive(channel) }
             ?: return SendOutcome.Cancelled(CancelReason.Failure)
         val decisions = when (answer) {
@@ -264,6 +292,17 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
         val offer = (TransferCodec.decode(first) as? TransferMessage.OfferMsg)?.offer
             ?: throw ProtocolException("expected an offer")
         val key = crypto.newHash().also { it.update(channel.peer.encoded()); it.update(first) }.digest().hex()
+        return announcingUserCancel(channel) { exchange(channel, store, offer, key, decide, onProgress) }
+    }
+
+    private suspend fun exchange(
+        channel: SecureChannel,
+        store: IncomingStore,
+        offer: Offer,
+        key: String,
+        decide: suspend (IncomingOffer) -> OfferDecision,
+        onProgress: (TransferProgress) -> Unit
+    ): ReceiveOutcome {
         val parked = resume?.take(key)
 
         val incoming = IncomingOffer(
