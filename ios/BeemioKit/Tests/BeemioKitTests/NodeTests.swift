@@ -21,6 +21,7 @@ final class Device {
     private static func makeNode(_ root: URL, _ keys: MemoryDeviceKeys, _ network: LoopbackNetwork, _ clock: TestClock) throws -> BeemioNode {
         var policy = NodePolicy()
         policy.retryDelay = { _ in .milliseconds(20) }
+        policy.beamExpiryCheck = .milliseconds(20)
         return try BeemioNode(root: root, deviceKeys: keys, transport: LoopbackTransport(network), policy: policy) { clock.now }
     }
 
@@ -52,8 +53,8 @@ final class Device {
     deinit { try? FileManager.default.removeItem(at: root) }
 }
 
-final class NodeTests: XCTestCase {
-    private func pair(_ a: Device, _ b: Device, _ kind: PairKind) async throws {
+class NodeTestCase: XCTestCase {
+    func pair(_ a: Device, _ b: Device, _ kind: PairKind) async throws {
         let invite = try await a.node.createInvite(kind)
         try await b.node.pair(code: invite.code)
         let first = try await a.wait("question on a") { $0.pairingQuestion != nil }
@@ -66,7 +67,7 @@ final class NodeTests: XCTestCase {
         }
     }
 
-    private func devices(_ names: [String], _ network: LoopbackNetwork = LoopbackNetwork()) async throws -> [Device] {
+    func devices(_ names: [String], _ network: LoopbackNetwork = LoopbackNetwork()) async throws -> [Device] {
         var output = [Device]()
         for name in names {
             let device = try Device(network)
@@ -76,10 +77,12 @@ final class NodeTests: XCTestCase {
         return output
     }
 
-    private func close(_ devices: [Device]) async {
+    func close(_ devices: [Device]) async {
         for device in devices { await device.node.lock() }
     }
+}
 
+final class NodeTests: NodeTestCase {
     func testPairingSurvivesRestart() async throws {
         let all = try await devices(["Phone", "Laptop"])
         try await pair(all[0], all[1], .contact)

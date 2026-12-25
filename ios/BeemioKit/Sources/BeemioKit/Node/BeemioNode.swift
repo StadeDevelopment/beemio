@@ -9,29 +9,32 @@ public struct NodePolicy: Sendable {
     public var inboundLimit = 8
     public var inboundPerMinute = 60
     public var ringInterval = Duration.seconds(900)
+    public var textReply = Duration.seconds(60)
+    public var beamAttempts = 3
+    public var beamExpiryCheck = Duration.seconds(1)
 
     public init() {}
 }
 
 public actor BeemioNode {
-    private struct Session {
+    struct Session {
         var state: LocalState
         var ring: DeviceRing
         let journal: ResumeJournal
         var invites = [String: PairingInvite]()
     }
 
-    private let storage: NodeStorage
+    let storage: NodeStorage
     private let vault: DeviceVault
-    private let transport: any BeemioTransport
+    let transport: any BeemioTransport
     private let platform: String
-    private let policy: NodePolicy
+    let policy: NodePolicy
     private let clock: @Sendable () -> Int64
 
-    private var session: Session?
-    private var snapshot = NodeSnapshot()
+    var session: Session?
+    var snapshot = NodeSnapshot()
     private var observers = [UUID: AsyncStream<NodeSnapshot>.Continuation]()
-    private var tasks = [UUID: Task<Void, Never>]()
+    var tasks = [UUID: Task<Void, Never>]()
     private var connections = [UUID: any Connection]()
     private var inbound = Set<UUID>()
     private var recentInbound = [Int64]()
@@ -44,6 +47,8 @@ public actor BeemioNode {
     private var rowTasks = [UUID: UUID]()
     private let promptGate = SerialGate()
     private var isLocking = false
+    var beam: ActiveBeam?
+    var beamOpening: UUID?
 
     public init(
         root: URL,
@@ -123,6 +128,8 @@ public actor BeemioNode {
         for task in running { await task.value }
         tasks.removeAll()
         pairing = nil
+        await closeBeam(.cancelled)
+        beamOpening = nil
         rows.removeAll()
         rowTasks.removeAll()
         inbound.removeAll()
@@ -277,7 +284,8 @@ public actor BeemioNode {
         offerAnswer?.answer(accept)
     }
 
-    public func cancel(transfer id: UUID) {
+    public func cancel(transfer id: UUID) async {
+        if beam?.transfer == id { return await cancelBeam() }
         if snapshot.offerQuestion?.transfer == id { offerAnswer?.answer(false) }
         if let task = tasks[rowTasks[id] ?? id] {
             task.cancel()
@@ -306,13 +314,13 @@ public actor BeemioNode {
         for peer in own { try? await exchangeRing(with: peer) }
     }
 
-    private var seconds: Int64 { clock() / 1000 }
+    var seconds: Int64 { clock() / 1000 }
 
     private static func cleanLabel(_ label: String) -> String {
         DeviceLabel.outgoing(DeviceLabel.incoming(Data(label.utf8)))
     }
 
-    private func requireSession() throws {
+    func requireSession() throws {
         guard session != nil else { throw VaultFailure.locked }
     }
 
@@ -320,7 +328,7 @@ public actor BeemioNode {
         observers[id] = nil
     }
 
-    private func publish() {
+    func publish() {
         for observer in observers.values { observer.yield(snapshot) }
     }
 
@@ -396,7 +404,7 @@ public actor BeemioNode {
         publish()
     }
 
-    private func allPeers() -> [Peer] {
+    func allPeers() -> [Peer] {
         guard let session else { return [] }
         let direct = session.state.peers
         let derived = (try? session.ring.derivedPeers(excluding: Set(direct.map(\.identity.fingerprint)))) ?? []
@@ -444,7 +452,7 @@ public actor BeemioNode {
         return transport.availability == .ready ? nil : .transportMissing
     }
 
-    private func track<Value>(_ connection: any Connection, _ body: () async throws -> Value) async rethrows -> Value {
+    func track<Value>(_ connection: any Connection, _ body: () async throws -> Value) async rethrows -> Value {
         let id = UUID()
         connections[id] = connection
         defer { connections[id] = nil }
@@ -537,7 +545,7 @@ public actor BeemioNode {
         try await withTrustedChannel(to: peer) { channel in try await self.shareRing(channel, isInitiator: true) }
     }
 
-    private func withTrustedChannel<Value: Sendable>(
+    func withTrustedChannel<Value: Sendable>(
         to peer: Peer,
         _ body: @Sendable (SecureChannel) async throws -> Value
     ) async throws -> Value {
@@ -585,13 +593,14 @@ public actor BeemioNode {
                 output.append(PskCandidate(reference: reference, mode: .trusted, psk: previous, expectedPeer: peer.identity))
             }
         }
+        if let beamCandidate { output.append(beamCandidate) }
         for (reference, invite) in session.invites where !invite.isExpired(at: seconds) {
             output.append(PskCandidate(reference: reference, mode: .pairing, psk: invite.psk, expectedPeer: nil))
         }
         return output
     }
 
-    private func accept(_ connection: any Connection) async {
+    func accept(_ connection: any Connection) async {
         let now = clock()
         recentInbound.removeAll { now - $0 >= 60_000 }
         guard session != nil, inbound.count < policy.inboundLimit, recentInbound.count < policy.inboundPerMinute else {
@@ -616,7 +625,7 @@ public actor BeemioNode {
             switch channel.mode {
             case .pairing: try await servePairing(channel)
             case .trusted: try await serveTrusted(channel, id)
-            case .beam: break
+            case .beam: await serveBeam(channel, id)
             }
         } catch {}
         await channel.close()
@@ -647,17 +656,19 @@ public actor BeemioNode {
         if Ring.isRingMessage(message) {
             guard peer.kind == .ownDevice, session?.ring.isMember(peer.identity.fingerprint) == true else { return }
             try await answerRing(channel, message)
-        } else if message.first != TextMessage.tag {
-            await receive(channel, from: peer, message, id)
+        } else if message.first == TextMessage.tag {
+            try await receiveText(channel, from: peer, message)
+        } else {
+            await receive(channel, from: OfferSource(label: peer.label), message, id)
         }
     }
 
-    private func receive(_ channel: SecureChannel, from peer: Peer, _ message: Data, _ id: UUID) async {
+    func receive(_ channel: SecureChannel, from source: OfferSource, _ message: Data, _ id: UUID) async {
         guard let journal = session?.journal, let key = try? TransferReceiver.resumeKey(sender: channel.peer, offer: message) else { return }
         let receiver = TransferReceiver(store: IncomingStore(staging: storage.staging, received: storage.received), journal: journal)
         do {
             let outcome = try await receiver.receive(channel, offer: message) { offer in
-                await self.decide(offer, from: peer, id: id, key: key)
+                await self.decide(offer, from: source, id: id, key: key)
             } onProgress: { progress in
                 await self.report(progress, for: key)
             }
@@ -665,6 +676,10 @@ public actor BeemioNode {
             case .completed(_, let failed): finish(key, failed.isEmpty ? .done : .failed)
             case .declined: finish(key, .declined)
             case .cancelled: finish(key, .cancelled)
+            case .parked where !source.isResumable:
+                await journal.release(key)
+                await journal.discard(key)
+                finish(key, .failed)
             case .parked:
                 update(key) { $0.status = .resuming }
                 expireLater(key, journal)
@@ -689,7 +704,7 @@ public actor BeemioNode {
         finish(key, .failed)
     }
 
-    private func decide(_ offer: IncomingOffer, from peer: Peer, id: UUID, key: String) async -> OfferDecision {
+    private func decide(_ offer: IncomingOffer, from source: OfferSource, id: UUID, key: String) async -> OfferDecision {
         let everything = OfferDecision.accept(Set(offer.entries.map(\.index)))
         if offer.isResumed, let row = rows[key] {
             rowTasks[row] = id
@@ -698,7 +713,7 @@ public actor BeemioNode {
         }
         rows[key] = id
         snapshot.transfers.insert(TransferSummary(
-            id: id, direction: .incoming, peerLabel: peer.label, firstName: offer.entries[0].displayPath, fileCount: offer.entries.count,
+            id: id, direction: .incoming, peerLabel: source.label, firstName: offer.entries[0].displayPath, fileCount: offer.entries.count,
             totalBytes: offer.totalBytes, status: offer.isResumed ? .transferring : .waiting
         ), at: 0)
         publish()
@@ -707,7 +722,7 @@ public actor BeemioNode {
         let question = Question<Bool>()
         offerAnswer = question
         snapshot.offerQuestion = OfferQuestion(
-            transfer: id, peerLabel: peer.label, peerId: peer.identity.beemId,
+            transfer: id, peerLabel: source.label, peerId: offer.sender.beemId,
             files: offer.entries.map { OfferedFile(path: $0.displayPath, size: $0.size, isRisky: $0.isRisky) },
             totalBytes: offer.totalBytes, note: offer.note
         )
@@ -741,7 +756,7 @@ public actor BeemioNode {
         update(id, change)
     }
 
-    private func update(_ id: UUID, _ change: (inout TransferSummary) -> Void) {
+    func update(_ id: UUID, _ change: (inout TransferSummary) -> Void) {
         guard let index = snapshot.transfers.firstIndex(where: { $0.id == id }) else { return }
         change(&snapshot.transfers[index])
         publish()
@@ -857,9 +872,14 @@ public actor BeemioNode {
         try? persist()
     }
 
-    private func diskFiles(_ items: [OutgoingRecord.Item]) -> [DiskOutgoingFile] {
+    func diskFiles(_ items: [OutgoingRecord.Item]) -> [DiskOutgoingFile] {
         items.map { DiskOutgoingFile(path: $0.path, size: $0.size, location: storage.outbox.file($0.storedName)) }
     }
+}
+
+struct OfferSource: Sendable {
+    let label: String
+    var isResumable = true
 }
 
 enum LanProbe {

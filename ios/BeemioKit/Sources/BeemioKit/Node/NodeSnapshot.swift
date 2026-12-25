@@ -90,6 +90,59 @@ public struct TransferSummary: Equatable, Identifiable, Sendable {
     public var status: TransferStatus
 }
 
+public enum BeamLifetime: Int64, CaseIterable, Sendable {
+    case tenMinutes = 600
+    case oneHour = 3600
+    case oneDay = 86_400
+}
+
+public enum BeamPhase: Equatable, Sendable {
+    case preparing
+    case ready
+    case sending
+    case done
+    case expired
+    case cancelled
+    case failed
+
+    public var isActive: Bool {
+        switch self {
+        case .preparing, .ready, .sending: true
+        case .done, .expired, .cancelled, .failed: false
+        }
+    }
+}
+
+public struct BeamSummary: Equatable, Sendable {
+    public internal(set) var code: String?
+    public let expiresAt: Date
+    public internal(set) var phase: BeamPhase
+    public let fileCount: Int
+    public let totalBytes: Int64
+    public internal(set) var needsRetry = false
+}
+
+public enum BeamProblem: Equatable, Sendable {
+    case invalidLink
+    case pairingCode
+    case expiredLink
+    case transportMissing
+    case unreachable
+    case rejected
+}
+
+public enum BeamOpening: Equatable, Sendable {
+    case connecting
+    case connected
+    case failed(BeamProblem)
+}
+
+public struct ReceivedText: Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let peerLabel: String
+    public let text: String
+}
+
 public struct NodeSnapshot: Equatable, Sendable {
     public var beemId = ""
     public var fingerprint = Data()
@@ -100,6 +153,9 @@ public struct NodeSnapshot: Equatable, Sendable {
     public var pairingQuestion: PairingQuestion?
     public var offerQuestion: OfferQuestion?
     public var transfers = [TransferSummary]()
+    public var beam: BeamSummary?
+    public var beamOpening: BeamOpening?
+    public var texts = [ReceivedText]()
     public var transport = TransportAvailability.notIncluded
     public var wasRemovedFromRing = false
     public var hasDuressPin = false

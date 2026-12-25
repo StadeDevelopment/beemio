@@ -1,4 +1,5 @@
 import BeemioKit
+import CryptoKit
 import Foundation
 import StadeCrypto
 
@@ -88,6 +89,7 @@ public actor LoopbackNetwork {
     public init() {}
 
     private var listeners = [Data: AsyncStream<any Connection>.Continuation]()
+    private var authorizedClients = [Data: Data]()
     private var cuts = [Int]()
     public private(set) var dialed = 0
 
@@ -105,8 +107,20 @@ public actor LoopbackNetwork {
         listeners.removeValue(forKey: key)?.finish()
     }
 
-    public func dial(_ key: Data) async throws -> any Connection {
-        guard let listener = listeners[key] else { throw TransportFailure.unreachable }
+    public func attachPrivate(_ key: Data, authorizedClient: Data) -> AsyncStream<any Connection> {
+        authorizedClients[key] = authorizedClient
+        return attach(key)
+    }
+
+    public func detachPrivate(_ key: Data) {
+        authorizedClients[key] = nil
+        detach(key)
+    }
+
+    public var privateServices: Int { authorizedClients.count }
+
+    public func dial(_ key: Data, client: Data? = nil) async throws -> any Connection {
+        guard authorizedClients[key] == client, let listener = listeners[key] else { throw TransportFailure.unreachable }
         dialed += 1
         let (left, right) = await PipeEnd.pair()
         if !cuts.isEmpty { await right.cut(afterReceiving: cuts.removeFirst()) }
@@ -119,6 +133,7 @@ public actor LoopbackTransport: BeemioTransport {
     public nonisolated let availability = TransportAvailability.ready
     private let network: LoopbackNetwork
     private var key: Data?
+    private var privateKeys = Set<Data>()
 
     public init(_ network: LoopbackNetwork) {
         self.network = network
@@ -133,7 +148,21 @@ public actor LoopbackTransport: BeemioTransport {
         try await network.dial(onionKey)
     }
 
+    public func openPrivateService(authorizedClient: Data) async throws -> PrivateService {
+        let onionKey = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation
+        privateKeys.insert(onionKey)
+        let connections = await network.attachPrivate(onionKey, authorizedClient: authorizedClient)
+        return PrivateService(onionKey: onionKey, connections: connections) { [network] in await network.detachPrivate(onionKey) }
+    }
+
+    public func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection {
+        let client = try authorization.withData { try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: $0).publicKey.rawRepresentation }
+        return try await network.dial(onionKey, client: client)
+    }
+
     public func stop() async {
+        for key in privateKeys { await network.detachPrivate(key) }
+        privateKeys.removeAll()
         if let key { await network.detach(key) }
         key = nil
     }

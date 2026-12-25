@@ -10,6 +10,7 @@ enum TransferLimits {
     static let noteUnits = 500
     static let fileSize: Int64 = 1 << 46
     static let text = 64 * 1024
+    static let textUnits = 16_000
 }
 
 struct ManifestEntry: Equatable, Sendable {
@@ -169,6 +170,7 @@ enum TransferMessage: Equatable, Sendable {
 
 enum TextMessage {
     static let tag: UInt8 = 0x30
+    static let receipt = Data([0x31])
 
     static func encoded(_ text: String) throws -> Data {
         let bytes = Data(text.utf8)

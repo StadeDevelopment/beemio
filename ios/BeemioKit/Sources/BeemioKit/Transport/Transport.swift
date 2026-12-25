@@ -18,10 +18,24 @@ public enum TransportFailure: Error, Equatable, Sendable {
     case connectionLost
 }
 
+public struct PrivateService: Sendable {
+    public let onionKey: Data
+    public let connections: AsyncStream<any Connection>
+    public let close: @Sendable () async -> Void
+
+    public init(onionKey: Data, connections: AsyncStream<any Connection>, close: @escaping @Sendable () async -> Void) {
+        self.onionKey = onionKey
+        self.connections = connections
+        self.close = close
+    }
+}
+
 public protocol BeemioTransport: Sendable {
     var availability: TransportAvailability { get }
     func listen(as identity: OnionIdentity) async throws -> AsyncStream<any Connection>
     func dial(onionKey: Data) async throws -> any Connection
+    func openPrivateService(authorizedClient: Data) async throws -> PrivateService
+    func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection
     func stop() async
 }
 
@@ -35,6 +49,14 @@ public struct UnavailableTransport: BeemioTransport {
     }
 
     public func dial(onionKey: Data) async throws -> any Connection {
+        throw TransportFailure.notIncluded
+    }
+
+    public func openPrivateService(authorizedClient: Data) async throws -> PrivateService {
+        throw TransportFailure.notIncluded
+    }
+
+    public func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection {
         throw TransportFailure.notIncluded
     }
 
