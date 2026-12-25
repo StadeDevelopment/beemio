@@ -15,7 +15,7 @@ BINDINGS_SHA256 = "1c9e44117e19ac7e7532630300dcb2b062d51cbb0b0c9303b389cf0993b47
 LOADER_SHA256 = "aef1b72303384b110fba0b6be6595a8f630ecac7cb517936a49547de8d7a6625"
 RUST = "1.98.1"
 FFI_EXPORTS = 209
-EXPECTED_MACHINE = {"Windows": "x86_64", "Linux": "x86_64", "Darwin": "arm64"}
+EXPECTED_MACHINE = {"Windows": "x86_64", "Linux": "x86_64", "Darwin": "x86_64" if platform.machine() == "x86_64" else "arm64"}
 
 
 def sha256(path):

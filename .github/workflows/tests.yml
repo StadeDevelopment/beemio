@@ -72,3 +72,49 @@ jobs:
         with:
           name: test-results
           path: composeApp/build/test-results/desktopTest
+
+  intel-mac-tests:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      CORE_COMMIT: 21da6cfe459b8dffbc21d7d9aa261036820a5a00
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the published Stade Core source
+        uses: actions/checkout@v4
+        with:
+          repository: StadeDevelopment/stade-core
+          ref: ${{ env.CORE_COMMIT }}
+          path: .stade-core
+          persist-credentials: false
+
+      - name: Verify the Core commit
+        run: test "$(git -C .stade-core rev-parse HEAD)" = "$CORE_COMMIT"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          architecture: x64
+
+      - name: Install Rust 1.98.1
+        run: rustup toolchain install 1.98.1 --profile minimal --no-self-update
+
+      - name: Build and verify Stade Core
+        run: |
+          mkdir -p reports
+          python3 .github/scripts/build_core_desktop.py .stade-core reports/core-macos-intel.json
+
+      - run: chmod +x gradlew
+
+      - run: ./gradlew :composeApp:desktopTest --stacktrace "-PstadeCoreSdkDir=$GITHUB_WORKSPACE/.stade-core/target"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-mac-test-results
+          path: |
+            reports
+            composeApp/build/test-results/desktopTest
