@@ -28,7 +28,9 @@ struct BeamScreen: View {
                 .padding(.vertical, 8)
                 if loading { ProgressView().frame(maxWidth: .infinity).accessibilityLabel(model.strings(.loading)) }
                 selection
-                recipients
+                if !model.selection.isEmpty || model.snapshot.beam == nil { recipients }
+                if !model.selection.isEmpty || model.snapshot.beam != nil { BeamLinkCard() }
+                others
             }
             .navigationTitle(model.strings(.tabBeam))
             .toolbar {
@@ -76,6 +78,50 @@ struct BeamScreen: View {
     }
 
     @ViewBuilder private var recipients: some View {
+        Recipients(target: $target)
+        Button(model.strings(.send)) {
+            guard let target else { return }
+            Task { await model.send(to: target) }
+        }
+        .buttonStyle(StadeFilledButtonStyle())
+        .disabled(!model.isOnline || model.selection.isEmpty || !model.snapshot.devices.contains { $0.id == target })
+        .accessibilityIdentifier("send")
+        .padding(.vertical, 16)
+    }
+
+    private var others: some View {
+        VStack(spacing: 2) {
+            NavigationLink {
+                TextScreen()
+            } label: {
+                StadeRow(title: model.strings(.textTitle), subtitle: model.strings(.textBody), systemImage: "text.alignleft", position: .top) { Chevron() }
+            }
+            .accessibilityIdentifier("openText")
+            NavigationLink {
+                OpenBeamScreen()
+            } label: {
+                StadeRow(title: model.strings(.beamOpen), subtitle: model.strings(.beamOpenBody), systemImage: "link", position: .bottom) { Chevron() }
+            }
+            .accessibilityIdentifier("openBeam")
+        }
+        .buttonStyle(StadePressStyle())
+        .padding(.vertical, 8)
+    }
+
+    private func add(_ load: @escaping @MainActor () async -> [PickedFile]) {
+        loading = true
+        Task {
+            await model.add(await load())
+            loading = false
+        }
+    }
+}
+
+struct Recipients: View {
+    @Environment(AppModel.self) private var model
+    @Binding var target: Data?
+
+    var body: some View {
         let devices = model.snapshot.devices
         StadeSectionLabel(model.strings(.sendTo))
         if devices.isEmpty {
@@ -92,22 +138,6 @@ struct BeamScreen: View {
                 }
                 .accessibilityAddTraits(target == device.id ? .isSelected : [])
             }
-        }
-        Button(model.strings(.send)) {
-            guard let target else { return }
-            Task { await model.send(to: target) }
-        }
-        .buttonStyle(StadeFilledButtonStyle())
-        .disabled(!model.isOnline || model.selection.isEmpty || !devices.contains { $0.id == target })
-        .accessibilityIdentifier("send")
-        .padding(.top, 16)
-    }
-
-    private func add(_ load: @escaping @MainActor () async -> [PickedFile]) {
-        loading = true
-        Task {
-            await model.add(await load())
-            loading = false
         }
     }
 }

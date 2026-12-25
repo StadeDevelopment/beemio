@@ -63,7 +63,7 @@ struct HomeView: View {
     @Environment(\.stadePalette) private var palette
 
     var body: some View {
-        let isAsking = model.snapshot.pairingQuestion != nil || model.snapshot.offerQuestion != nil
+        let isAsking = model.snapshot.pairingQuestion != nil || model.snapshot.offerQuestion != nil || !model.snapshot.texts.isEmpty
         ZStack {
             TabView {
                 BeamScreen().tabItem { Label(model.strings(.tabBeam), systemImage: "arrow.down.to.line") }
@@ -79,6 +79,8 @@ struct HomeView: View {
                         PairingQuestionView(question: question)
                     } else if let question = model.snapshot.offerQuestion {
                         OfferQuestionView(question: question)
+                    } else if let received = model.snapshot.texts.first {
+                        IncomingTextView(received: received)
                     }
                 }
                 .accessibilityAddTraits(.isModal)

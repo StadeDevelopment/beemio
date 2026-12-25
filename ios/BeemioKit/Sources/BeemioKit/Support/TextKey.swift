@@ -11,7 +11,31 @@ public enum TextKey: String, CaseIterable, Sendable {
     case autoLockMinutes
     case autoLockNever
     case back
-    case beamLinkUnsupported
+    case beamBody
+    case beamCancelled
+    case beamCareTitle
+    case beamConnecting
+    case beamCreate
+    case beamDone
+    case beamExpired
+    case beamFailed
+    case beamField
+    case beamInvalid
+    case beamIsPairingCode
+    case beamLifetime
+    case beamLinkElsewhere
+    case beamLinkExpired
+    case beamOpen
+    case beamOpenBody
+    case beamOpenHint
+    case beamPreparing
+    case beamReadyHint
+    case beamRejected
+    case beamRetry
+    case beamSending
+    case beamShareWarning
+    case beamTitle
+    case beamUnreachable
     case beemId
     case biometricBody
     case biometricConfirm
@@ -65,6 +89,7 @@ public enum TextKey: String, CaseIterable, Sendable {
     case getStarted
     case idExplainer
     case incomingBody
+    case incomingText
     case incomingTitle
     case invalidCode
     case language
@@ -152,6 +177,10 @@ public enum TextKey: String, CaseIterable, Sendable {
     case tabBeam
     case tabDevices
     case tabSettings
+    case textBody
+    case textHint
+    case textTitle
+    case textTooLong
     case theme
     case themeDark
     case themeLight

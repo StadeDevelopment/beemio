@@ -246,6 +246,17 @@ final class AppModel {
         if await perform({ try await $0.send(items, to: device) }) != nil { selection.removeAll(where: items.contains) }
     }
 
+    func send(text: String, to device: Data) async -> Bool {
+        guard isOnline else { return false }
+        return await perform { try await $0.sendText(text, to: device) } != nil
+    }
+
+    func createBeam(_ lifetime: BeamLifetime) async {
+        let items = selection
+        guard isOnline, !items.isEmpty else { return }
+        if await perform({ try await $0.createBeam(items, lifetime: lifetime) }) != nil { selection.removeAll(where: items.contains) }
+    }
+
     func refreshReceived() async {
         guard let node, appLock.phase == .unlocked else { return }
         let files = await node.receivedFiles()

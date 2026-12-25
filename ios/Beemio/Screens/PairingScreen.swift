@@ -65,7 +65,7 @@ extension PairingProblem {
     var text: TextKey {
         switch self {
         case .invalidCode: .invalidCode
-        case .beamLink: .beamLinkUnsupported
+        case .beamLink: .beamLinkElsewhere
         case .expiredCode: .expiredCode
         case .ownCode: .ownCode
         case .transportMissing: .offlinePairing
@@ -151,31 +151,14 @@ private struct EnterCodeView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(model.strings(.enterCodeHint)).foregroundStyle(.secondary)
             CodeScanner { scanned in connect(scanned) }
-            TextField(model.strings(.codeField), text: $code, axis: .vertical)
-                .lineLimit(1...4)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.asciiCapable)
-                .font(.footnote.monospaced())
-                .accessibilityIdentifier("code")
-                .padding(.vertical, 8)
-                .modifier(StadeFieldBackground())
-            HStack(spacing: 12) {
-                PasteButton(payloadType: String.self) { values in
-                    let pasted = values.first ?? ""
-                    Task { @MainActor in code = pasted }
-                }
-                .buttonBorderShape(.capsule)
-                Button(model.strings(.connect)) { connect(code) }
-                    .buttonStyle(StadeFilledButtonStyle())
-                    .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.snapshot.pairing == .connecting)
-                    .accessibilityIdentifier("connect")
-            }
+            CodeEntry(
+                code: $code, label: model.strings(.codeField), action: model.strings(.connect), identifier: "code",
+                isEnabled: model.snapshot.pairing != .connecting
+            ) { connect($0) }
         }
     }
 
     private func connect(_ text: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        Task { await model.perform { try await $0.pair(code: trimmed) } }
+        Task { await model.perform { try await $0.pair(code: text) } }
     }
 }

@@ -89,6 +89,52 @@ struct Notice: View {
     }
 }
 
+struct Card<Content: View>: View {
+    @Environment(\.stadePalette) private var palette
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12, content: content)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(palette.surfaceContainer.color, in: RoundedRectangle(cornerRadius: StadeRadius.large, style: .continuous))
+    }
+}
+
+struct CodeEntry: View {
+    @Binding var code: String
+    let label: String
+    let action: String
+    let identifier: String
+    let isEnabled: Bool
+    let submit: (String) -> Void
+
+    var body: some View {
+        TextField(label, text: $code, axis: .vertical)
+            .lineLimit(1...4)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .keyboardType(.asciiCapable)
+            .font(.footnote.monospaced())
+            .accessibilityIdentifier(identifier)
+            .padding(.vertical, 8)
+            .modifier(StadeFieldBackground())
+        HStack(spacing: 12) {
+            PasteButton(payloadType: String.self) { values in
+                let pasted = values.first ?? ""
+                Task { @MainActor in code = pasted }
+            }
+            .buttonBorderShape(.capsule)
+            Button(action) { submit(trimmed) }
+                .buttonStyle(StadeFilledButtonStyle())
+                .disabled(!isEnabled || trimmed.isEmpty)
+                .accessibilityIdentifier("connect")
+        }
+    }
+
+    private var trimmed: String { code.trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
 struct OfflineNotice: View {
     @Environment(AppModel.self) private var model
 
