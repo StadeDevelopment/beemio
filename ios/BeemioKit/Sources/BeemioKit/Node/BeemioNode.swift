@@ -239,9 +239,14 @@ public actor BeemioNode {
         publish()
     }
 
-    public func importFile(_ source: URL, named name: String) throws -> OutboxItem {
+    public func importFile(_ source: URL, named name: String) async throws -> OutboxItem {
         try requireSession()
-        return try storage.importFile(source, named: name)
+        let item = try await Task.detached { [storage] in try storage.importFile(source, named: name) }.value
+        guard session != nil else {
+            discard([item])
+            throw VaultFailure.locked
+        }
+        return item
     }
 
     public func discard(_ items: [OutboxItem]) {

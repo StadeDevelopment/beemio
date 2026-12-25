@@ -6,7 +6,8 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "BeemioKit", targets: ["BeemioKit"])
+        .library(name: "BeemioKit", targets: ["BeemioKit"]),
+        .library(name: "BeemioTesting", targets: ["BeemioTesting"])
     ],
     dependencies: [
         .package(path: "../../../apple-shared"),
@@ -28,9 +29,14 @@ let package = Package(
                 .copy("Resources/Licenses")
             ]
         ),
+        .target(
+            name: "BeemioTesting",
+            dependencies: ["BeemioKit", .product(name: "StadeCrypto", package: "apple-shared")],
+            path: "Tests/BeemioTesting"
+        ),
         .testTarget(
             name: "BeemioKitTests",
-            dependencies: ["BeemioKit"],
+            dependencies: ["BeemioKit", "BeemioTesting"],
             resources: [.copy("Golden")]
         )
     ]

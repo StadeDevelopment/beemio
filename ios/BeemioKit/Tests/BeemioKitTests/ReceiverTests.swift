@@ -1,3 +1,4 @@
+import BeemioTesting
 import Foundation
 import StadeCrypto
 import StadeStorage

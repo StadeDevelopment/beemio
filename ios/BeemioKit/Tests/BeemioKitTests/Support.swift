@@ -1,3 +1,4 @@
+import BeemioTesting
 import Foundation
 import StadeCrypto
 import StadeStorage
@@ -64,87 +65,6 @@ final class SeededBytes {
     }
 }
 
-actor PipeEnd: Connection {
-    private var inbox = [Data]()
-    private var waiter: CheckedContinuation<Data?, Never>?
-    private var other: PipeEnd?
-    private var isClosed = false
-    private(set) var sent = [Data]()
-    private var budget: Int?
-
-    static func pair() async -> (PipeEnd, PipeEnd) {
-        let left = PipeEnd()
-        let right = PipeEnd()
-        await left.connect(right)
-        await right.connect(left)
-        return (left, right)
-    }
-
-    private func connect(_ other: PipeEnd) {
-        self.other = other
-    }
-
-    func cut(afterReceiving count: Int) {
-        budget = count
-    }
-
-    func send(_ frame: Data) async throws {
-        guard !isClosed, let other else { throw TransportFailure.connectionLost }
-        sent.append(frame)
-        guard await other.deliver(frame) else { throw TransportFailure.connectionLost }
-    }
-
-    func receive() async throws -> Data? {
-        if let budget {
-            guard budget > 0 else {
-                await close()
-                return nil
-            }
-            self.budget = budget - 1
-        }
-        if !inbox.isEmpty { return inbox.removeFirst() }
-        if isClosed { return nil }
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                if Task.isCancelled { continuation.resume(returning: nil) } else { waiter = continuation }
-            }
-        } onCancel: {
-            Task { await self.wake() }
-        }
-    }
-
-    func close() async {
-        guard !isClosed else { return }
-        isClosed = true
-        wake()
-        let other = other
-        self.other = nil
-        await other?.peerClosed()
-    }
-
-    private func peerClosed() {
-        isClosed = true
-        other = nil
-        if inbox.isEmpty { wake() }
-    }
-
-    private func wake() {
-        waiter?.resume(returning: nil)
-        waiter = nil
-    }
-
-    private func deliver(_ frame: Data) -> Bool {
-        guard !isClosed else { return false }
-        if let waiter {
-            self.waiter = nil
-            waiter.resume(returning: frame)
-        } else {
-            inbox.append(frame)
-        }
-        return true
-    }
-}
-
 struct MemoryFile: OutgoingFile {
     let path: String
     let contents: Data
@@ -192,4 +112,15 @@ func sessionKeys(send: Data, receive: Data, peer: PublicIdentity, mode: Handshak
         send: SecretBytes(copying: send), receive: SecretBytes(copying: receive), channelBinding: SecretBytes(copying: binding),
         peer: peer, mode: mode, candidateReference: nil
     )
+}
+
+struct Pins {
+    let main: String
+    let other: String
+
+    init() {
+        let first = Int.random(in: 10_000_000...49_999_999)
+        main = String(first)
+        other = String(first + Int.random(in: 1...40_000_000))
+    }
 }
