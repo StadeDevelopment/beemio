@@ -289,7 +289,9 @@ class BeemService(
         biometricEnabled = vault.hasBiometric() && biometric.hasSecret()
     )
 
-    private fun publishIdentity() {
+    private val sessionGuard = Any()
+
+    private fun publishIdentity(): Unit = synchronized(sessionGuard) {
         val id = identity ?: return
         val directKeys = synchronized(peers) { peers.map { peerKey(it) }.toSet() }
         val snapshot = allPeers()
@@ -312,7 +314,7 @@ class BeemService(
         }
     }
 
-    private fun persist() {
+    private fun persist(): Unit = synchronized(sessionGuard) {
         val id = identity ?: return
         vault.withIdentityWrappingKey { wrapping ->
             val encoded = LocalState.encode(LocalSnapshot(id, label, synchronized(peers) { peers.toList() }, onionKey, ring.state), wrapping)
@@ -408,47 +410,49 @@ class BeemService(
         startAutoLock()
     }
 
-    private suspend fun handleUnlock(result: UnlockResult) {
-        when (result) {
-            UnlockResult.Success -> {
-                val restored = runCatching {
-                    vault.withIdentityWrappingKey { wrapping ->
-                        vault.readState()?.let { encoded ->
-                            try {
-                                LocalState.decode(encoded, wrapping)
-                            } finally {
-                                encoded.zero()
-                            }
-                        }
+    private fun openSession(): Unit = synchronized(sessionGuard) {
+        val restored = runCatching {
+            vault.withIdentityWrappingKey { wrapping ->
+                vault.readState()?.let { encoded ->
+                    try {
+                        LocalState.decode(encoded, wrapping)
+                    } finally {
+                        encoded.zero()
                     }
                 }
-                val snapshot = restored.getOrNull()
-                if (restored.isFailure) {
-                    vault.lock()
-                    _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
-                    return
-                }
-                if (snapshot != null) {
-                    identity = snapshot.identity
-                    label = DeviceLabel.fit(snapshot.label)
-                    synchronized(peers) { peers.clear(); peers += snapshot.peers }
-                    if (snapshot.onionKey != null) onionKey = snapshot.onionKey
-                } else {
-                    identity = OpaqueLocalIdentity.generate()
-                    label = DeviceLabel.fit(defaultDeviceLabel)
-                }
-                val me = identity!!
-                ring.start(me.public, snapshot?.ring, label, platform, onionKey(), now())
-                refreshRingPeers()
-                if (runCatching { persist() }.isFailure) {
-                    me.wipe()
-                    identity = null
-                    vault.lock()
-                    _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
-                    return
-                }
-                publishIdentity()
             }
+        }
+        val snapshot = restored.getOrNull()
+        if (restored.isFailure) {
+            vault.lock()
+            _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
+            return
+        }
+        if (snapshot != null) {
+            identity = snapshot.identity
+            label = DeviceLabel.fit(snapshot.label)
+            synchronized(peers) { peers.clear(); peers += snapshot.peers }
+            if (snapshot.onionKey != null) onionKey = snapshot.onionKey
+        } else {
+            identity = OpaqueLocalIdentity.generate()
+            label = DeviceLabel.fit(defaultDeviceLabel)
+        }
+        val me = identity!!
+        ring.start(me.public, snapshot?.ring, label, platform, onionKey(), now())
+        refreshRingPeers()
+        if (runCatching { persist() }.isFailure) {
+            me.wipe()
+            identity = null
+            vault.lock()
+            _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
+            return
+        }
+        publishIdentity()
+    }
+
+    private suspend fun handleUnlock(result: UnlockResult) {
+        when (result) {
+            UnlockResult.Success -> openSession()
             is UnlockResult.Wrong -> _state.update {
                 it.copy(unlocking = false, unlockError = UnlockError.Wrong, lockoutUntilMillis = result.lockoutUntilMillis)
             }
@@ -473,7 +477,7 @@ class BeemService(
         lockInternal()
     }
 
-    private fun lockInternal() {
+    private fun lockInternal(): Unit = synchronized(sessionGuard) {
         listOf(inviteJob, pairJob, openBeamJob).forEach { it?.cancel() }
         inviteJob = null; pairJob = null; openBeamJob = null
         if (beam != null) {
@@ -824,6 +828,7 @@ class BeemService(
     }
 
     private suspend fun runPairing(channel: SecureChannel, kind: PairKind, initiator: Boolean) {
+        val session = identity ?: return
         val myOnion = onionKey() ?: error("Tor is not ready")
         promptLock.withLock {
             val result = PairingSession(crypto).run(channel, kind, DeviceInfo(label, platform, myOnion), now()) { sas, peerLabel, peerId ->
@@ -845,6 +850,7 @@ class BeemService(
                         PairingStatus.Failed("removed")
                     } else {
                         lock.withLock {
+                            check(identity === session) { "locked while pairing" }
                             synchronized(peers) {
                                 peers.removeAll { it.identity.sameAs(crypto, result.peer.identity) }
                                 peers += result.peer
