@@ -291,7 +291,10 @@ public actor BeemioNode {
             task.cancel()
         } else if let key = rows.first(where: { $0.value == id })?.key {
             finish(key, .cancelled)
-            Task { [journal = session?.journal] in await journal?.discard(key) }
+            Task { [journal = session?.journal] in
+                await journal?.refuse(key)
+                await journal?.discard(key)
+            }
         }
     }
 
@@ -788,6 +791,7 @@ public actor BeemioNode {
             forget(record)
             return
         }
+        guard !record.isWithdrawn else { return withdraw(record) }
         let id = UUID()
         snapshot.transfers.insert(TransferSummary(
             id: id, direction: .outgoing, peerLabel: peer.label, firstName: record.items[0].path, fileCount: record.items.count,
@@ -805,6 +809,7 @@ public actor BeemioNode {
         var resumable = isResumable
         var attempt = 0
         var status = TransferStatus.failed
+        var isUnannounced = isResumable
         attempts: while attempt < policy.sendAttempts {
             attempt += 1
             do {
@@ -824,9 +829,15 @@ public actor BeemioNode {
                 case .cancelled:
                     status = .cancelled
                     break attempts
-                case .interrupted: resumable = true
+                case .interrupted:
+                    resumable = true
+                    isUnannounced = true
                 }
-            } catch is CancellationError {
+            } catch let cancelled as SenderCancelled {
+                status = .cancelled
+                isUnannounced = !cancelled.isAnnounced
+                break
+            } catch where error is CancellationError || Task.isCancelled {
                 status = .cancelled
                 break
             } catch {
@@ -844,7 +855,39 @@ public actor BeemioNode {
             row.status = status
             if status == .done { row.bytesDone = row.totalBytes }
         }
-        forget(record)
+        if status == .cancelled, isUnannounced { withdraw(record) } else { forget(record) }
+    }
+
+    private func withdraw(_ record: OutgoingRecord) {
+        guard session != nil else { return }
+        storage.discard(outbox: record.items.map(\.storedName))
+        if let index = session!.state.outgoing.firstIndex(where: { $0.identifier == record.identifier }) {
+            session!.state.outgoing[index] = session!.state.outgoing[index].withdrawn()
+            try? persist()
+        }
+        let id = UUID()
+        tasks[id] = Task {
+            await self.deliverWithdrawal(of: record)
+            self.tasks[id] = nil
+        }
+    }
+
+    private func deliverWithdrawal(of record: OutgoingRecord) async {
+        var attempt = 0
+        while session != nil,
+              let live = session?.state.outgoing.first(where: { $0.identifier == record.identifier }),
+              (0...ResumeJournal.lifetimeMilliseconds).contains(clock() - live.touchedAt),
+              let peer = allPeers().first(where: { $0.identity.fingerprint == record.peer }) {
+            attempt += 1
+            let isDelivered: Void? = try? await withTrustedChannel(to: peer) { channel in
+                try await TransferSender.withdraw(channel, offer: record.offer)
+            }
+            if Task.isCancelled { return }
+            if isDelivered != nil { break }
+            guard (try? await Task.sleep(for: policy.retryDelay(attempt))) != nil else { return }
+        }
+        guard session != nil else { return }
+        forget(record.withdrawn())
     }
 
     private func reportSending(_ progress: TransferProgress, _ id: UUID, _ record: OutgoingRecord) {

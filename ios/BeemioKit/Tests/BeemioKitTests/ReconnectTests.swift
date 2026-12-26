@@ -39,4 +39,34 @@ final class ReconnectTests: NodeTestCase {
         XCTAssertNotEqual(end.transfers.first?.status, .waiting)
         await close(all)
     }
+
+    func testCancellingWhileDisconnectedReachesTheOtherSide() async throws {
+        for canceller in 0...1 {
+            let network = LoopbackNetwork()
+            let all = try await interrupted(network)
+            let row = try await XCTUnwrapAsync(all[canceller].node.current.transfers.first)
+            await all[canceller].node.cancel(transfer: row.id)
+            _ = try await all[canceller].wait("cancelled here") { $0.transfers.first?.status == .cancelled }
+            await network.setReachable(true)
+            _ = try await all[1 - canceller].wait("cancelled there") { $0.transfers.first?.status == .cancelled }
+            let receiver = await all[1].node.current
+            XCTAssertNil(receiver.offerQuestion)
+            XCTAssertEqual(receiver.transfers.count, 1)
+            await close(all)
+        }
+    }
+
+    func testACancelSurvivesARestartUntilItIsDelivered() async throws {
+        let network = LoopbackNetwork()
+        let all = try await interrupted(network)
+        let row = try await XCTUnwrapAsync(all[0].node.current.transfers.first)
+        await all[0].node.cancel(transfer: row.id)
+        _ = try await all[0].wait("cancelled here") { $0.transfers.first?.status == .cancelled }
+        try await all[0].restart()
+        await network.setReachable(true)
+        _ = try await all[1].wait("cancelled there") { $0.transfers.first?.status == .cancelled }
+        let sender = await all[0].node.current
+        XCTAssertTrue(sender.transfers.isEmpty)
+        await close(all)
+    }
 }

@@ -13,6 +13,12 @@ struct OutgoingRecord: Codable, Equatable, Sendable {
     let items: [Item]
     let offer: Data
     var touchedAt: Int64
+
+    var isWithdrawn: Bool { items.isEmpty }
+
+    func withdrawn() -> OutgoingRecord {
+        OutgoingRecord(identifier: identifier, peer: peer, items: [], offer: offer, touchedAt: touchedAt)
+    }
 }
 
 struct LocalState: Sendable {

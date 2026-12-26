@@ -66,6 +66,10 @@ struct TransferReceiver: Sendable {
     ) async throws -> ReceiveOutcome {
         guard case .offer(let offer) = try TransferMessage(decoding: bytes) else { throw ProtocolFailure("expected an offer") }
         let key = try Self.resumeKey(sender: channel.peer, offer: bytes)
+        if await journal.isRefused(key) {
+            try await TransferSender.cancelAndAwaitClose(channel)
+            return .cancelled(.user)
+        }
         let claim = await journal.claim(key)
         do {
             let session = ReceiveSession(
@@ -187,6 +191,7 @@ private actor ReceiveSession {
         } catch is CancellationError {
             if await receiver.journal.isSuspending { return try await park(after: .connectionLost) }
             await abandon()
+            await receiver.journal.refuse(record.key)
             await TransferSender.announce(.cancel(.user), on: channel)
             throw CancellationError()
         } catch let failure as TransportFailure {

@@ -19,6 +19,10 @@ enum SendOutcome: Equatable, Sendable {
     case interrupted(delivered: Set<Int>, failed: Set<Int>)
 }
 
+struct SenderCancelled: Error, Sendable {
+    let isAnnounced: Bool
+}
+
 struct TransferSender: Sendable {
     var timeouts = TransferTimeouts()
 
@@ -42,8 +46,19 @@ struct TransferSender: Sendable {
         do {
             return try await exchange(channel, files: files, offer: offer, onProgress: onProgress)
         } catch where error is CancellationError || Task.isCancelled {
-            await Self.announce(.cancel(.user), on: channel)
-            throw CancellationError()
+            throw SenderCancelled(isAnnounced: await Self.announce(.cancel(.user), on: channel))
+        }
+    }
+
+    static func withdraw(_ channel: SecureChannel, offer: Data) async throws {
+        try await channel.send(offer)
+        try await cancelAndAwaitClose(channel)
+    }
+
+    static func cancelAndAwaitClose(_ channel: SecureChannel) async throws {
+        try await channel.send(TransferMessage.cancel(.user).encoded())
+        _ = try? await withDeadline(.seconds(15)) {
+            while try await channel.receive() != nil {}
         }
     }
 
@@ -163,9 +178,17 @@ struct TransferSender: Sendable {
         return try TransferMessage(decoding: bytes)
     }
 
-    static func announce(_ message: TransferMessage, on channel: SecureChannel) async {
+    @discardableResult
+    static func announce(_ message: TransferMessage, on channel: SecureChannel) async -> Bool {
         await Task.detached {
-            _ = try? await withDeadline(.seconds(2)) { try await channel.send(message.encoded()) }
+            do {
+                return try await withDeadline(.seconds(2)) {
+                    try await channel.send(message.encoded())
+                    return true
+                } ?? false
+            } catch {
+                return false
+            }
         }.value
     }
 }

@@ -16,11 +16,14 @@ struct ResumeRecord: Codable, Equatable, Sendable {
 actor ResumeJournal {
     static let lifetimeMilliseconds: Int64 = 30 * 60_000
     static let capacity = 8
+    static let refusalLifetimeMilliseconds: Int64 = 35 * 60_000
+    static let refusalCapacity = 64
     private static let associated = Data("beemio-ios-resume-v1".utf8)
 
     private struct Stored: Codable {
         var version = 1
         var records: [ResumeRecord]
+        var refused: [String: Int64]?
     }
 
     private let directory: ProtectedDirectory
@@ -28,6 +31,7 @@ actor ResumeJournal {
     private let key: SecretBytes
     private let clock: @Sendable () -> Int64
     private var records: [ResumeRecord]
+    private var refused: [String: Int64]
     private var active = Set<String>()
     private(set) var isSuspending = false
 
@@ -36,7 +40,9 @@ actor ResumeJournal {
         self.key = key
         self.clock = clock
         file = directory.file("resume.bin")
-        records = Self.load(file, key)
+        let stored = Self.load(file, key)
+        records = stored?.records ?? []
+        refused = stored?.refused ?? [:]
         let now = clock()
         records.removeAll { Self.isExpired($0, in: directory, at: now) }
         let kept = Set(records.compactMap(\.partName) + [file.lastPathComponent])
@@ -84,6 +90,19 @@ actor ResumeJournal {
         try? persist()
     }
 
+    func refuse(_ key: String) {
+        refused[key] = clock()
+        while refused.count > Self.refusalCapacity, let oldest = refused.min(by: { $0.value < $1.value }) {
+            refused[oldest.key] = nil
+        }
+        try? persist()
+    }
+
+    func isRefused(_ key: String) -> Bool {
+        guard let since = refused[key] else { return false }
+        return (0...Self.refusalLifetimeMilliseconds).contains(clock() - since)
+    }
+
     func sweep() {
         let now = clock()
         let expired = records.filter { !active.contains($0.key) && Self.isExpired($0, in: directory, at: now) }
@@ -98,20 +117,20 @@ actor ResumeJournal {
     }
 
     private func persist() throws {
-        let plain = try JSONEncoder().encode(Stored(records: records))
+        let plain = try JSONEncoder().encode(Stored(records: records, refused: refused))
         let nonce = try CoreCrypto.randomBytes(BeemioCrypto.nonceLength)
         let sealed = nonce + (try BeemioCrypto.seal(key, nonce: nonce, plain, Self.associated))
         try DurableFile.replace(file, with: sealed, temporary: directory.file("." + UUID().uuidString + ".tmp"))
     }
 
-    private static func load(_ file: URL, _ key: SecretBytes) -> [ResumeRecord] {
+    private static func load(_ file: URL, _ key: SecretBytes) -> Stored? {
         guard let sealed = try? Data(contentsOf: file), sealed.count > BeemioCrypto.nonceLength,
               let plain = BeemioCrypto.open(
                   key, nonce: Data(sealed.prefix(BeemioCrypto.nonceLength)), Data(sealed.dropFirst(BeemioCrypto.nonceLength)), associated
               ),
               let stored = try? JSONDecoder().decode(Stored.self, from: plain), stored.version == 1
-        else { return [] }
-        return stored.records
+        else { return nil }
+        return stored
     }
 
     private static func isExpired(_ record: ResumeRecord, in directory: ProtectedDirectory, at now: Int64) -> Bool {
