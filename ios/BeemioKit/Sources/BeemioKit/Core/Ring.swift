@@ -34,6 +34,7 @@ struct RingState: Sendable {
 
 enum Ring {
     static let recordLimit = 256
+    private static let counterLimit: Int64 = 1 << 53
     static let messageTag: UInt8 = 0x20
 
     static func merge(
@@ -66,6 +67,7 @@ enum Ring {
                 )
             }
         }
+        try require(records.count <= recordLimit, "too many ring records")
         var current = local.current
         var previous = local.previous
         if prefersRemote(local.current, remote.current), !remote.current.key.matches(local.current.key) {
@@ -114,8 +116,8 @@ enum Ring {
         var keyBytes = try reader.bytes(BeemioCrypto.keyLength)
         let key = RingKey(
             key: SecretBytes(consuming: &keyBytes),
-            generation: try reader.i64(),
-            updatedAt: try reader.i64(),
+            generation: try counter(&reader),
+            updatedAt: try counter(&reader),
             updatedBy: try reader.bytes(PublicIdentity.fingerprintLength)
         )
         let count = Int(try reader.u32())
@@ -127,8 +129,8 @@ enum Ring {
             try require(label.count <= DeviceLabel.ringByteLimit, "label too long")
             let platform = DeviceLabel.platform(try reader.text())
             let onionKey = try reader.bytes(OnionAddress.keyLength)
-            let revision = try reader.i64()
-            let updatedAt = try reader.i64()
+            let revision = try counter(&reader)
+            let updatedAt = try counter(&reader)
             let updatedBy = try reader.bytes(PublicIdentity.fingerprintLength)
             let removed = try reader.u8()
             try require(removed <= 1, "removed flag")
@@ -146,6 +148,12 @@ enum Ring {
         }
         try reader.end()
         return RingState(current: key, previous: nil, records: records)
+    }
+
+    private static func counter(_ reader: inout ByteReader) throws -> Int64 {
+        let value = try reader.i64()
+        try require((0...counterLimit).contains(value), "ring counter out of range")
+        return value
     }
 
     static func isRingMessage(_ message: Data) -> Bool { message.first == messageTag }

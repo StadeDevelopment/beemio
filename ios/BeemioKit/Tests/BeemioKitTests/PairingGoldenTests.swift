@@ -186,4 +186,28 @@ final class RingGoldenTests: XCTestCase {
         try ring.remove(people.bob.publicIdentity.fingerprint, now: 1)
         XCTAssertEqual(ring.state.records.count, 1)
     }
+
+    func testCountersThatWouldOverflowAreRefused() throws {
+        let people = try TestPeople()
+        let fingerprint = people.alice.publicIdentity.fingerprint
+        func state(generation: Int64 = 1, keyTime: Int64 = 1, revision: Int64 = 1, recordTime: Int64 = 1) throws -> Data {
+            try Ring.encode(RingState(
+                current: RingKey(
+                    key: SecretBytes(copying: Data(repeating: 1, count: 32)), generation: generation, updatedAt: keyTime, updatedBy: fingerprint
+                ),
+                previous: nil,
+                records: [fingerprint: RingRecord(
+                    identity: people.alice.publicIdentity, label: "Z", platform: "ios", onionKey: Data(count: 32),
+                    revision: revision, updatedAt: recordTime, updatedBy: fingerprint, removed: false
+                )]
+            ))
+        }
+        XCTAssertNoThrow(try Ring.decode(state()))
+        for hostile in [Int64.max, .min, -1] {
+            XCTAssertThrowsError(try Ring.decode(state(generation: hostile)))
+            XCTAssertThrowsError(try Ring.decode(state(keyTime: hostile)))
+            XCTAssertThrowsError(try Ring.decode(state(revision: hostile)))
+            XCTAssertThrowsError(try Ring.decode(state(recordTime: hostile)))
+        }
+    }
 }
