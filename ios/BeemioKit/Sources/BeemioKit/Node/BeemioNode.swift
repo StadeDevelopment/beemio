@@ -181,19 +181,21 @@ public actor BeemioNode {
     }
 
     public func rename(_ label: String) throws {
-        try requireSession()
-        session!.state.label = Self.cleanLabel(label)
-        updateOwnRecord()
-        try persist()
+        try saveChange {
+            session!.state.label = Self.cleanLabel(label)
+            updateOwnRecord()
+        }
     }
 
     public func remove(device id: Data) throws {
         try requireSession()
         let wasOwn = allPeers().first { $0.identity.fingerprint == id }?.kind == .ownDevice
-        session!.state.peers.filter { $0.identity.fingerprint == id }.forEach { $0.psk.erase() }
-        session!.state.peers.removeAll { $0.identity.fingerprint == id }
-        if wasOwn { try session!.ring.remove(id, now: seconds) }
-        try persist()
+        let removed = session!.state.peers.filter { $0.identity.fingerprint == id }
+        try saveChange {
+            session!.state.peers.removeAll { $0.identity.fingerprint == id }
+            if wasOwn { try session!.ring.remove(id, now: seconds) }
+        }
+        removed.forEach { $0.psk.erase() }
         if wasOwn { startRingLoop() }
     }
 
@@ -396,6 +398,20 @@ public actor BeemioNode {
         }
     }
 
+    private func saveChange(_ change: () throws -> Void) throws {
+        try requireSession()
+        let state = session!.state
+        let ring = session!.ring
+        do {
+            try change()
+            try persist()
+        } catch {
+            session!.state = state
+            session!.ring = ring
+            throw error
+        }
+    }
+
     private func persist() throws {
         guard session != nil else { return }
         session!.state.ring = session!.ring.state
@@ -521,9 +537,10 @@ public actor BeemioNode {
                 snapshot.pairing = .failed(.removedDevice)
                 break
             }
-            session!.state.peers.removeAll { $0.identity.fingerprint == fingerprint }
-            session!.state.peers.append(peer)
-            try persist()
+            try saveChange {
+                session!.state.peers.removeAll { $0.identity.fingerprint == fingerprint }
+                session!.state.peers.append(peer)
+            }
             if kind == .ownDevice { try? await shareRing(channel, isInitiator: isInitiator) }
             snapshot.pairing = .paired(label: peer.label)
         case .declined, .peerDeclined: snapshot.pairing = .failed(.declined)
@@ -934,9 +951,7 @@ public actor BeemioNode {
     }
 
     private func remember(_ record: OutgoingRecord) throws {
-        try requireSession()
-        session!.state.outgoing.append(record)
-        try persist()
+        try saveChange { session!.state.outgoing.append(record) }
     }
 
     private func forget(_ record: OutgoingRecord) {
