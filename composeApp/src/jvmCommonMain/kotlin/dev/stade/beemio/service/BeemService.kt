@@ -18,6 +18,7 @@ import dev.stade.beemio.core.BeamLink
 import dev.stade.beemio.crypto.toBase32
 import dev.stade.beemio.transport.InboundAcceptLimiter
 import dev.stade.beemio.transport.PeerUnreachableException
+import dev.stade.beemio.transport.BeamTransport
 import dev.stade.beemio.transport.TorTransport
 import dev.stade.beemio.transport.tor.EphemeralOnion
 import dev.stade.beemio.ui.BeamOpenStatus
@@ -100,6 +101,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1239,13 +1241,14 @@ class BeemService(
         @Volatile var used = false
         @Volatile var attempts = 0
         @Volatile var code: String = ""
+        @Volatile var sending: Job? = null
     }
 
     @Volatile private var beam: ActiveBeam? = null
     private var beamJob: Job? = null
 
     override fun createBeam(ttlSeconds: Long) {
-        val torT = tor as? TorTransport ?: return
+        val torT = tor as? BeamTransport ?: return
         if (identity == null || beam != null || _state.value.beam?.phase in setOf(BeamPhase.Preparing, BeamPhase.Ready, BeamPhase.Sending)) return
         if (_state.value.tor.phase != TorPhase.Ready) return
         val ttl = ttlSeconds.takeIf { it in BeamTtl.OPTIONS } ?: BeamTtl.DEFAULT
@@ -1290,6 +1293,7 @@ class BeemService(
         beam = null
         val tid = b?.tid
         if (b != null) {
+            b.sending?.cancel(TransferCancelledByUser())
             runCatching { b.service.close() }
             b.psk.zero()
             b.identity.wipe()
@@ -1319,10 +1323,18 @@ class BeemService(
         b.used = true
         _state.update { s -> s.copy(beam = s.beam?.copy(code = null, phase = BeamPhase.Sending)) }
         val outcome = runCatching {
-            TransferSender(crypto).send(channel, b.files, b.hashes) { p ->
-                updateTransfer(b.tid) { it.copy(status = TransferStatus.Transferring, bytesDone = p.bytesDone, totalBytes = p.totalBytes) }
+            coroutineScope {
+                val sending = async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                    TransferSender(crypto).send(channel, b.files, b.hashes) { p ->
+                        if (beam === b) updateTransfer(b.tid) { it.copy(status = TransferStatus.Transferring, bytesDone = p.bytesDone, totalBytes = p.totalBytes) }
+                    }
+                }
+                b.sending = sending
+                if (beam === b) sending.await() else throw TransferCancelledByUser().also { sending.cancel(it) }
             }
         }
+        currentCoroutineContext().ensureActive()
+        if (beam !== b) return
         val result = outcome.getOrNull()
         when {
             result is SendOutcome.Completed && result.failed.isEmpty() -> {
@@ -1352,7 +1364,7 @@ class BeemService(
     }
 
     override fun openBeam(code: String) {
-        val torT = tor as? TorTransport ?: return
+        val torT = tor as? BeamTransport ?: return
         val link = BeamLink.decode(code)
         if (link == null) {
             _state.update { it.copy(beamOpen = BeamOpenStatus.Failed("invalid")) }

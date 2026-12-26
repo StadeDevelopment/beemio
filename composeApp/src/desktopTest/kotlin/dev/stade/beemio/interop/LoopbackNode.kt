@@ -121,7 +121,7 @@ class LoopbackTransport(private val registry: File) : TransportPlugin {
     fun goOnline() { reachable = true }
 }
 
-class LoopbackNode(val name: String, root: File, registry: File) {
+class LoopbackNode(val name: String, root: File, registry: File, wrap: (LoopbackTransport) -> TransportPlugin = { it }) {
     val dir = File(root, name).apply { mkdirs() }
     val downloads = File(dir, "downloads")
     val transport = LoopbackTransport(registry)
@@ -134,7 +134,7 @@ class LoopbackNode(val name: String, root: File, registry: File) {
         kv = settings,
         vault = AppVault(dir, crypto, listOf(MemoryDeviceStore()), KdfParams(1024, 1, 1)),
         biometric = NoBiometrics,
-        torFactory = { _, _ -> transport }
+        torFactory = { _, _ -> wrap(transport) }
     )
     val state: BeemUiState get() = service.state.value
 

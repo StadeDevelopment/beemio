@@ -32,6 +32,13 @@ private const val MAX_CONCURRENT_DIALS = 4
 
 internal val TOR_STARTUP_RETRY_DELAYS_MS = listOf(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L, 60_000L)
 
+interface BeamTransport : TransportPlugin {
+    suspend fun connect(address: String, afterRefresh: suspend () -> Unit): Connection?
+    suspend fun openBeamService(clientAuthPublicBase32: String): EphemeralOnion
+    suspend fun addClientAuth(serviceId: String, privateKeyBase64: String)
+    suspend fun removeClientAuth(serviceId: String)
+}
+
 class PeerUnreachableException(message: String) : IllegalStateException(message)
 
 class TorTransport(
@@ -40,7 +47,7 @@ class TorTransport(
     private val configProvider: () -> String = { "" },
     private val embedded: EmbeddedTorRuntime? = null,
     private val startupRetryDelaysMs: List<Long> = TOR_STARTUP_RETRY_DELAYS_MS
-) : BaseTransport(TransportType.TOR, "Tor") {
+) : BaseTransport(TransportType.TOR, "Tor"), BeamTransport {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + backgroundFailures)
     private val selector = SelectorManager(Dispatchers.IO)
@@ -295,7 +302,7 @@ class TorTransport(
 
     override suspend fun connect(address: String): Connection? = connect(address) {}
 
-    suspend fun connect(address: String, afterRefresh: suspend () -> Unit): Connection? =
+    override suspend fun connect(address: String, afterRefresh: suspend () -> Unit): Connection? =
         dialSlots.withPermit { dialLocks.getOrPut(address) { Mutex() }.withLock { connectWithinBudget(address, afterRefresh) } }
 
     private suspend fun connectWithinBudget(address: String, afterRefresh: suspend () -> Unit): Connection? {
@@ -405,16 +412,16 @@ class TorTransport(
         return if (inboundPort > 0) "tor://$onion:$inboundPort" else null
     }
 
-    suspend fun openBeamService(clientAuthPublicBase32: String): EphemeralOnion {
+    override suspend fun openBeamService(clientAuthPublicBase32: String): EphemeralOnion {
         val runtime = embedded ?: error("embedded Tor is required for beam links")
         return runtime.openEphemeralService(inboundPort.takeIf { it > 0 } ?: error("Tor is not ready"), clientAuthPublicBase32)
     }
 
-    suspend fun addClientAuth(serviceId: String, privateKeyBase64: String) {
+    override suspend fun addClientAuth(serviceId: String, privateKeyBase64: String) {
         (embedded ?: error("embedded Tor is required for beam links")).addClientAuth(serviceId, privateKeyBase64)
     }
 
-    suspend fun removeClientAuth(serviceId: String) {
+    override suspend fun removeClientAuth(serviceId: String) {
         embedded?.removeClientAuth(serviceId)
     }
 
