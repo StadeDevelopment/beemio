@@ -4,6 +4,12 @@ extension BeemioNode {
     static let keptTexts = 5
     public static var textLimit: Int { TransferLimits.textUnits }
 
+    public static func fitted(text: String) -> String {
+        DeviceLabel.truncated(text, units: textLimit, bytes: .max)
+    }
+
+    public static func fitted(label: String) -> String { DeviceLabel.outgoing(label) }
+
     @discardableResult
     public func sendText(_ text: String, to device: Data) throws -> UUID {
         try requireSession()
@@ -19,9 +25,10 @@ extension BeemioNode {
         ), at: 0)
         publish()
         tasks[id] = Task {
-            let status = await self.deliverText(message, to: peer)
+            let (status, isUnreachable) = await self.deliverText(message, to: peer)
             self.update(id) { row in
                 row.status = status
+                row.isUnreachable = isUnreachable
                 if status == .done { row.bytesDone = size }
             }
             self.tasks[id] = nil
@@ -34,16 +41,17 @@ extension BeemioNode {
         publish()
     }
 
-    private func deliverText(_ message: Data, to peer: Peer) async -> TransferStatus {
+    private func deliverText(_ message: Data, to peer: Peer) async -> (TransferStatus, isUnreachable: Bool) {
         let limit = policy.textReply
         do {
             let reply = try await withTrustedChannel(to: peer) { channel in
                 try await channel.send(message)
                 return try await withDeadline(limit) { try await channel.receive() } ?? nil
             }
-            return reply == TextMessage.receipt ? .done : Task.isCancelled ? .cancelled : .failed
+            return (reply == TextMessage.receipt ? .done : Task.isCancelled ? .cancelled : .failed, false)
         } catch {
-            return error is CancellationError || Task.isCancelled ? .cancelled : .failed
+            if error is CancellationError || Task.isCancelled { return (.cancelled, false) }
+            return (.failed, error as? TransportFailure == .unreachable)
         }
     }
 

@@ -55,6 +55,40 @@ struct NodeStorage: Sendable {
         }
     }
 
+    func move(received paths: [String], to folder: URL) {
+        let isScoped = folder.startAccessingSecurityScopedResource()
+        defer { if isScoped { folder.stopAccessingSecurityScopedResource() } }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue else { return }
+        let root = received.url.resolvingSymlinksInPath().path + "/"
+        for path in paths {
+            let source = received.url.appendingPathComponent(path).resolvingSymlinksInPath()
+            guard source.path.hasPrefix(root) else { continue }
+            let folders = path.split(separator: "/").dropLast().map(String.init)
+            let parent = folders.reduce(folder) { $0.appendingPathComponent($1, isDirectory: true) }
+            guard parent.resolvingSymlinksInPath().path.hasPrefix(folder.resolvingSymlinksInPath().path),
+                  (try? FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)) != nil
+            else { continue }
+            let copy = parent.appendingPathComponent(".beemio-" + UUID().uuidString)
+            do {
+                try FileManager.default.copyItem(at: source, to: copy)
+                try FileManager.default.moveItem(at: copy, to: Self.free(source.lastPathComponent, in: parent))
+                try FileManager.default.removeItem(at: source)
+            } catch {
+                try? FileManager.default.removeItem(at: copy)
+            }
+        }
+    }
+
+    private static func free(_ name: String, in folder: URL) -> URL {
+        let plain = folder.appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: plain.path) else { return plain }
+        let suffix = plain.pathExtension.isEmpty ? "" : "." + plain.pathExtension
+        let stem = plain.deletingPathExtension().lastPathComponent
+        return (1...).lazy.map { folder.appendingPathComponent("\(stem) (\($0))\(suffix)") }
+            .first { !FileManager.default.fileExists(atPath: $0.path) }!
+    }
+
     func receivedFiles() -> [ReceivedFile] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
         let root = received.url.resolvingSymlinksInPath()

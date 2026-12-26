@@ -79,6 +79,11 @@ public enum TransferStatus: Equatable, Sendable {
     }
 }
 
+public enum TransferRoute: Equatable, Sendable {
+    case tor
+    case local
+}
+
 public struct TransferSummary: Equatable, Identifiable, Sendable {
     public let id: UUID
     public let direction: TransferDirection
@@ -88,6 +93,8 @@ public struct TransferSummary: Equatable, Identifiable, Sendable {
     public var totalBytes: Int64
     public var bytesDone: Int64 = 0
     public var status: TransferStatus
+    public var route = TransferRoute.tor
+    public var isUnreachable = false
 }
 
 public enum BeamLifetime: Int64, CaseIterable, Sendable {
@@ -161,8 +168,15 @@ public struct NodeSnapshot: Equatable, Sendable {
     public var wasRemovedFromRing = false
     public var hasDuressPin = false
     public var hasBiometric = false
+    public var hasUnsavedChanges = false
+    public var syncedAt: Date?
 
     public init() {}
+
+    public func isBusy(at date: Date) -> Bool {
+        transfers.contains { $0.status.isActive } || beam?.phase.isActive == true || beamOpening == .connecting
+            || offerQuestion != nil || pairingQuestion != nil || pairing == .connecting || invite.map { $0.expiresAt > date } == true
+    }
 }
 
 public struct OutboxItem: Equatable, Hashable, Identifiable, Sendable {

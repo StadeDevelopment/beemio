@@ -10,24 +10,31 @@ final class Device {
     let pin = Pins().main
     let clock: TestClock
     let network: LoopbackNetwork
+    let wifi: LoopbackWifi
     private(set) var node: BeemioNode
 
-    init(_ network: LoopbackNetwork, clock: TestClock = TestClock()) throws {
+    init(_ network: LoopbackNetwork, clock: TestClock = TestClock(), wifi: LoopbackWifi = LoopbackWifi(LoopbackAir())) throws {
         self.network = network
+        self.wifi = wifi
         self.clock = clock
-        node = try Self.makeNode(root, keys, network, clock)
+        node = try Self.makeNode(root, keys, network, clock, wifi)
     }
 
-    private static func makeNode(_ root: URL, _ keys: MemoryDeviceKeys, _ network: LoopbackNetwork, _ clock: TestClock) throws -> BeemioNode {
+    private static func makeNode(
+        _ root: URL, _ keys: MemoryDeviceKeys, _ network: LoopbackNetwork, _ clock: TestClock, _ wifi: LoopbackWifi
+    ) throws -> BeemioNode {
         var policy = NodePolicy()
         policy.retryDelay = { _ in .milliseconds(20) }
         policy.beamExpiryCheck = .milliseconds(20)
-        return try BeemioNode(root: root, deviceKeys: keys, transport: LoopbackTransport(network), policy: policy) { clock.now }
+        policy.saveRetry = .milliseconds(50)
+        return try BeemioNode(
+            root: root, deviceKeys: keys, transport: LoopbackTransport(network), localNetwork: wifi, policy: policy
+        ) { clock.now }
     }
 
     func restart() async throws {
         await node.lock()
-        node = try Self.makeNode(root, keys, network, clock)
+        node = try Self.makeNode(root, keys, network, clock, wifi)
         let result = try await node.unlock(pin: pin)
         XCTAssertEqual(result, .success)
     }

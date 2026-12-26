@@ -12,6 +12,11 @@ public struct NodePolicy: Sendable {
     public var textReply = Duration.seconds(60)
     public var beamAttempts = 3
     public var beamExpiryCheck = Duration.seconds(1)
+    public var saveRetry = Duration.seconds(2)
+    public var lanReply = Duration.seconds(30)
+    public var lanConnect = Duration.milliseconds(2500)
+    public var lanWindow = Duration.seconds(15)
+    public var lanAttempts = 4
 
     public init() {}
 }
@@ -28,6 +33,7 @@ public actor BeemioNode {
     private let vault: DeviceVault
     let transport: any BeemioTransport
     private let platform: String
+    private let localNetwork: any LocalNetwork
     let policy: NodePolicy
     private let clock: @Sendable () -> Int64
 
@@ -48,6 +54,10 @@ public actor BeemioNode {
     private var rowTasks = [UUID: UUID]()
     private let promptGate = SerialGate()
     private var locking: Task<Void, Never>?
+    private var saveRetry: Task<Void, Never>?
+    private var isSyncing = false
+    private var usesLocalNetwork = false
+    private var savingFolder: URL?
     var beam: ActiveBeam?
     var beamOpening: UUID?
 
@@ -56,6 +66,7 @@ public actor BeemioNode {
         deviceKeys: any DeviceKeyStore,
         transport: any BeemioTransport = UnavailableTransport(),
         platform: String = "ios",
+        localNetwork: any LocalNetwork = WifiNetwork(),
         policy: NodePolicy = NodePolicy(),
         clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) throws {
@@ -63,6 +74,7 @@ public actor BeemioNode {
         vault = DeviceVault(directory: storage.vault, deviceKeys: deviceKeys, clock: clock)
         self.transport = transport
         self.platform = platform
+        self.localNetwork = localNetwork
         self.policy = policy
         self.clock = clock
         snapshot.transport = transport.availability
@@ -141,6 +153,8 @@ public actor BeemioNode {
         stateFollower = nil
         ringLoop?.cancel()
         ringLoop = nil
+        saveRetry?.cancel()
+        saveRetry = nil
         await transport.stop()
         for connection in connections.values { await connection.close() }
         let running = Array(tasks.values) + [pairing].compactMap { $0 }
@@ -335,8 +349,23 @@ public actor BeemioNode {
     }
 
     public func syncDevices() async {
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
         let own = allPeers().filter { $0.kind == .ownDevice }
-        for peer in own { try? await exchangeRing(with: peer) }
+        var isAnySynced = false
+        for peer in own where (try? await exchangeRing(with: peer)) != nil { isAnySynced = true }
+        guard isAnySynced, session != nil else { return }
+        snapshot.syncedAt = Date(timeIntervalSince1970: TimeInterval(seconds))
+        publish()
+    }
+
+    public func setLocalNetwork(enabled: Bool) {
+        usesLocalNetwork = enabled
+    }
+
+    public func setSavingFolder(_ folder: URL?) {
+        savingFolder = folder
     }
 
     var seconds: Int64 { clock() / 1000 }
@@ -449,7 +478,25 @@ public actor BeemioNode {
         guard session != nil else { return }
         session!.state.ring = session!.ring.state
         try vault.writeState(session!.state.encoded(wrappingKey: vault.derivedKey(Self.identityInfo)))
+        saveRetry?.cancel()
+        saveRetry = nil
+        snapshot.hasUnsavedChanges = false
         publishSession()
+    }
+
+    private func saveOrRetry() {
+        do {
+            try persist()
+        } catch {
+            guard session != nil else { return }
+            snapshot.hasUnsavedChanges = true
+            publishSession()
+            saveRetry?.cancel()
+            saveRetry = Task { [weak self, delay = policy.saveRetry] in
+                guard (try? await Task.sleep(for: delay)) != nil else { return }
+                await self?.saveOrRetry()
+            }
+        }
     }
 
     private func publishSession() {
@@ -503,7 +550,7 @@ public actor BeemioNode {
         let removed = session!.state.peers.filter { $0.kind == .ownDevice && session!.ring.state.isRemoved($0.identity.fingerprint) }
         removed.forEach { $0.psk.erase() }
         session!.state.peers.removeAll { peer in removed.contains { $0.identity == peer.identity } }
-        try persist()
+        saveOrRetry()
     }
 
     private func show(_ invite: PairingInvite) throws -> InviteSummary {
@@ -622,36 +669,88 @@ public actor BeemioNode {
         to peer: Peer,
         _ body: @Sendable (SecureChannel) async throws -> Value
     ) async throws -> Value {
+        let (connection, channel) = try await openTrusted(peer) { [transport] in try await transport.dial(onionKey: peer.onionKey) }
+        return try await use(channel, on: connection, body)
+    }
+
+    private func withDataChannel<Value: Sendable>(
+        to peer: Peer,
+        _ body: @Sendable (SecureChannel, TransferRoute) async throws -> Value
+    ) async throws -> Value {
+        guard usesLocalNetwork else { return try await withTrustedChannel(to: peer) { try await body($0, .tor) } }
+        return try await withTrustedChannel(to: peer) { channel in
+            guard let (connection, direct) = try await self.openDirect(peer, over: channel) else { return try await body(channel, .tor) }
+            await channel.close()
+            return try await self.use(direct, on: connection) { try await body($0, .local) }
+        }
+    }
+
+    private func openDirect(_ peer: Peer, over channel: SecureChannel) async throws -> (any Connection, SecureChannel)? {
+        try await channel.send(LanMessage.probe)
+        guard let reply = try await withDeadline(policy.lanReply, { try await channel.receive() }) ?? nil else {
+            throw TransportFailure.connectionLost
+        }
+        guard let offer = LanOffer(decoding: reply) else { return nil }
+        for address in offer.addresses {
+            let opened = try? await openTrusted(peer) { [localNetwork, limit = policy.lanConnect] in
+                guard let connection = try await withDeadline(limit, { try await localNetwork.connect(to: address, port: offer.port) })
+                else { throw TransportFailure.unreachable }
+                return connection
+            }
+            guard let opened else {
+                try Task.checkCancellation()
+                continue
+            }
+            try? await channel.send(LanMessage.used)
+            return opened
+        }
+        return nil
+    }
+
+    private func openTrusted(
+        _ peer: Peer,
+        _ dial: @Sendable () async throws -> any Connection
+    ) async throws -> (any Connection, SecureChannel) {
         guard let session else { throw VaultFailure.locked }
         let fingerprint = peer.identity.fingerprint
         let isDirect = session.state.peers.contains { $0.identity.fingerprint == fingerprint }
         let previous = isDirect ? nil : try session.ring.previousPsk(fingerprint)
         var failure: any Error = TransportFailure.unreachable
         for psk in [peer.psk, previous].compactMap({ $0 }) {
-            let connection = try await transport.dial(onionKey: peer.onionKey)
-            let channel: SecureChannel
+            let connection = try await dial()
             do {
-                channel = try await track(connection) {
+                let channel = try await track(connection) {
                     try await SecureChannel.initiate(
                         connection, identity: session.state.identity, mode: .trusted, psk: psk, expectedFingerprint: fingerprint
                     )
                 }
+                guard self.session != nil else {
+                    await channel.close()
+                    throw VaultFailure.locked
+                }
+                return (connection, channel)
             } catch {
                 failure = error
-                continue
-            }
-            return try await track(connection) {
-                do {
-                    let value = try await body(channel)
-                    await channel.close()
-                    return value
-                } catch {
-                    await channel.close()
-                    throw error
-                }
             }
         }
         throw failure
+    }
+
+    private func use<Value: Sendable>(
+        _ channel: SecureChannel,
+        on connection: any Connection,
+        _ body: @Sendable (SecureChannel) async throws -> Value
+    ) async throws -> Value {
+        try await track(connection) {
+            do {
+                let value = try await body(channel)
+                await channel.close()
+                return value
+            } catch {
+                await channel.close()
+                throw error
+            }
+        }
     }
 
     private func candidates() -> [PskCandidate] {
@@ -720,19 +819,74 @@ public actor BeemioNode {
 
     private func serveTrusted(_ channel: SecureChannel, _ id: UUID) async throws {
         guard let peer = allPeers().first(where: { $0.identity == channel.peer }) else { return }
-        guard var message = try await withDeadline(policy.openingMessage, { try await channel.receive() }) ?? nil else { return }
-        if message == LanProbe.probe {
-            try await channel.send(LanProbe.unavailable)
-            guard let next = try await withDeadline(policy.openingMessage, { try await channel.receive() }) ?? nil else { return }
-            message = next
+        guard let message = try await opening(of: channel) else { return }
+        guard message == LanMessage.probe else { return try await serve(message, on: channel, from: peer, id, .tor) }
+        try await answerProbe(channel, peer, id)
+    }
+
+    private func opening(of channel: SecureChannel) async throws -> Data? {
+        try await withDeadline(policy.openingMessage) { try await channel.receive() } ?? nil
+    }
+
+    private func answerProbe(_ channel: SecureChannel, _ peer: Peer, _ id: UUID) async throws {
+        let addresses = usesLocalNetwork ? localNetwork.addresses() : []
+        guard !addresses.isEmpty, let listener = try? await localNetwork.listen() else {
+            try await channel.send(LanMessage.unavailable)
+            guard let message = try await opening(of: channel) else { return }
+            return try await serve(message, on: channel, from: peer, id, .tor)
         }
+        defer { listener.close() }
+        async let arrival = acceptDirect(listener, peer)
+        try await channel.send(LanOffer(port: listener.port, addresses: addresses).encoded)
+        guard let message = try await opening(of: channel) else { return }
+        guard message == LanMessage.used else {
+            listener.close()
+            return try await serve(message, on: channel, from: peer, id, .tor)
+        }
+        await channel.close()
+        guard let (connection, direct) = await arrival else { return }
+        try await use(direct, on: connection) { direct in
+            guard let message = try await self.opening(of: direct) else { return }
+            try await self.serve(message, on: direct, from: peer, id, .local)
+        }
+    }
+
+    private func acceptDirect(_ listener: LanListener, _ peer: Peer) async -> (any Connection, SecureChannel)? {
+        let limit = policy.lanWindow
+        return try? await withDeadline(limit) { () -> (any Connection, SecureChannel)? in
+            var attempts = 0
+            for await connection in listener.connections {
+                attempts += 1
+                if let channel = await self.greet(connection, peer) { return (connection, channel) }
+                await connection.close()
+                if attempts >= self.policy.lanAttempts { return nil }
+            }
+            return nil
+        } ?? nil
+    }
+
+    private func greet(_ connection: any Connection, _ peer: Peer) async -> SecureChannel? {
+        guard let identity = session?.state.identity else { return nil }
+        let reference = peer.identity.fingerprint.hexadecimal
+        var timeouts = HandshakeTimeouts()
+        timeouts.hello = .seconds(10)
+        timeouts.step = .seconds(10)
+        let limits = timeouts
+        return try? await track(connection) {
+            try await SecureChannel.respond(connection, identity: identity, timeouts: limits) {
+                await self.candidates().filter { $0.mode == .trusted && $0.reference == reference }
+            }
+        }
+    }
+
+    private func serve(_ message: Data, on channel: SecureChannel, from peer: Peer, _ id: UUID, _ route: TransferRoute) async throws {
         if Ring.isRingMessage(message) {
             guard peer.kind == .ownDevice, session?.ring.isMember(peer.identity.fingerprint) == true else { return }
             try await answerRing(channel, message)
         } else if message.first == TextMessage.tag {
             try await receiveText(channel, from: peer, message)
         } else {
-            await receive(channel, from: OfferSource(label: peer.label), message, id)
+            await receive(channel, from: OfferSource(label: peer.label, route: route), message, id)
         }
     }
 
@@ -743,10 +897,12 @@ public actor BeemioNode {
             let outcome = try await receiver.receive(channel, offer: message) { offer in
                 await self.decide(offer, from: source, id: id, key: key)
             } onProgress: { progress in
-                await self.report(progress, for: key)
+                await self.report(progress, for: key, source.route)
             }
             switch outcome {
-            case .completed(_, let failed): finish(key, failed.isEmpty ? .done : .failed, by: id)
+            case .completed(let saved, let failed):
+                await deliver(Array(saved.values))
+                finish(key, failed.isEmpty ? .done : .failed, by: id)
             case .declined: finish(key, .declined, by: id)
             case .cancelled: finish(key, .cancelled, by: id)
             case .parked where !source.isResumable:
@@ -763,6 +919,11 @@ public actor BeemioNode {
         } catch {
             finish(key, .failed, by: id)
         }
+    }
+
+    private func deliver(_ paths: [String]) async {
+        guard let savingFolder, !paths.isEmpty else { return }
+        await Task.detached { [storage] in storage.move(received: paths, to: savingFolder) }.value
     }
 
     private func isServing(_ key: String, _ task: UUID) -> Bool {
@@ -818,9 +979,10 @@ public actor BeemioNode {
         return accepted ? everything : .decline(.user)
     }
 
-    private func report(_ progress: TransferProgress, for key: String) {
+    private func report(_ progress: TransferProgress, for key: String, _ route: TransferRoute) {
         update(key) { row in
             row.status = .transferring
+            row.route = route
             row.bytesDone = progress.bytesDone
             row.totalBytes = progress.totalBytes
         }
@@ -890,13 +1052,14 @@ public actor BeemioNode {
         var attempt = 0
         var status = TransferStatus.failed
         var isUnannounced = isResumable
+        var isUnreachable = false
         attempts: while attempt < policy.sendAttempts {
             attempt += 1
             do {
                 guard let peer = allPeers().first(where: { $0.identity.fingerprint == record.peer }) else { break }
-                let outcome = try await withTrustedChannel(to: peer) { channel in
+                let outcome = try await withDataChannel(to: peer) { channel, route in
                     try await TransferSender().send(channel, files: files, offer: record.offer) { progress in
-                        await self.reportSending(progress, id, record)
+                        await self.reportSending(progress, id, record, route)
                     }
                 }
                 switch outcome {
@@ -921,7 +1084,10 @@ public actor BeemioNode {
                 status = .cancelled
                 break
             } catch {
-                guard resumable, !(error is OutgoingFileFailure) else { break }
+                guard resumable, !(error is OutgoingFileFailure) else {
+                    isUnreachable = error as? TransportFailure == .unreachable
+                    break
+                }
             }
             guard session != nil, attempt < policy.sendAttempts, resumable else { break }
             update(id) { $0.status = .resuming }
@@ -933,6 +1099,7 @@ public actor BeemioNode {
         guard session != nil else { return }
         update(id) { row in
             row.status = status
+            row.isUnreachable = status == .failed && isUnreachable
             if status == .done { row.bytesDone = row.totalBytes }
         }
         if status == .cancelled, isUnannounced { withdraw(record) } else { forget(record) }
@@ -943,7 +1110,7 @@ public actor BeemioNode {
         storage.discard(outbox: record.items.map(\.storedName))
         if let index = session!.state.outgoing.firstIndex(where: { $0.identifier == record.identifier }) {
             session!.state.outgoing[index] = session!.state.outgoing[index].withdrawn()
-            try? persist()
+            saveOrRetry()
         }
         let id = UUID()
         tasks[id] = Task {
@@ -970,9 +1137,10 @@ public actor BeemioNode {
         forget(record.withdrawn())
     }
 
-    private func reportSending(_ progress: TransferProgress, _ id: UUID, _ record: OutgoingRecord) {
+    private func reportSending(_ progress: TransferProgress, _ id: UUID, _ record: OutgoingRecord, _ route: TransferRoute) {
         update(id) { row in
             row.status = .transferring
+            row.route = route
             row.bytesDone = progress.bytesDone
             row.totalBytes = progress.totalBytes
         }
@@ -980,7 +1148,7 @@ public actor BeemioNode {
               clock() - session!.state.outgoing[index].touchedAt > 60_000
         else { return }
         session!.state.outgoing[index].touchedAt = clock()
-        try? persist()
+        saveOrRetry()
     }
 
     private func remember(_ record: OutgoingRecord) throws {
@@ -990,7 +1158,7 @@ public actor BeemioNode {
     private func forget(_ record: OutgoingRecord) {
         session?.state.outgoing.removeAll { $0.identifier == record.identifier }
         storage.discard(outbox: record.items.map(\.storedName))
-        try? persist()
+        saveOrRetry()
     }
 
     func diskFiles(_ items: [OutgoingRecord.Item]) -> [DiskOutgoingFile] {
@@ -1000,12 +1168,8 @@ public actor BeemioNode {
 
 struct OfferSource: Sendable {
     let label: String
+    var route = TransferRoute.tor
     var isResumable = true
-}
-
-enum LanProbe {
-    static let probe = Data([0x40])
-    static let unavailable = Data([0x42])
 }
 
 final class Question<Answer: Sendable>: @unchecked Sendable {

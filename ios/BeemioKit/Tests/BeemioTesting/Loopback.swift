@@ -291,3 +291,44 @@ public actor StagedTransport: BeemioTransport {
         await inner.stop()
     }
 }
+
+public actor LoopbackAir {
+    private var feeds = [UInt16: AsyncStream<any Connection>.Continuation]()
+    private var next: UInt16 = 40_000
+    public private(set) var connected = 0
+
+    public init() {}
+
+    func open() -> LanListener {
+        let (connections, feed) = AsyncStream.makeStream(of: (any Connection).self)
+        next += 1
+        feeds[next] = feed
+        return LanListener(port: next, connections: connections) { feed.finish() }
+    }
+
+    func connect(_ port: UInt16) async throws -> any Connection {
+        guard let feed = feeds[port] else { throw TransportFailure.unreachable }
+        connected += 1
+        let (left, right) = await PipeEnd.pair()
+        feed.yield(right)
+        return left
+    }
+}
+
+public struct LoopbackWifi: LocalNetwork {
+    private let air: LoopbackAir
+    private let isReachable: Bool
+
+    public init(_ air: LoopbackAir, isReachable: Bool = true) {
+        self.air = air
+        self.isReachable = isReachable
+    }
+
+    public func addresses() -> [Data] { [Data([192, 168, 1, 20])] }
+    public func listen() async throws -> LanListener { await air.open() }
+
+    public func connect(to address: Data, port: UInt16) async throws -> any Connection {
+        guard isReachable else { throw TransportFailure.unreachable }
+        return try await air.connect(port)
+    }
+}
