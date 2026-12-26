@@ -21,6 +21,7 @@ private val STATE_AAD = "beemio-state-v1".encodeToByteArray()
 private val BIO_INFO = "beemio vault bio v1".encodeToByteArray()
 private val BIO_AAD = "beemio-dek-bio-v1".encodeToByteArray()
 const val PIN_REQUIRED_AFTER_MILLIS = 72L * 3600 * 1000
+private const val CLOCK_TOLERANCE_MILLIS = 60_000L
 
 
 @Serializable
@@ -81,7 +82,17 @@ class AppVault(
 
     fun deviceKeyKind(): DeviceKeyKind? = readMeta()?.let { DeviceKeyKind.of(it.deviceKey) }
 
-    fun lockoutUntilMillis(): Long = readMeta()?.lockoutUntilMillis ?: 0L
+    fun lockoutUntilMillis(): Long = synchronized(lock) { readSettledMeta()?.lockoutUntilMillis ?: 0L }
+
+    private fun readSettledMeta(): Meta? {
+        val meta = readMeta() ?: return null
+        val longest = clock() + PinRules.lockoutSecondsAfter(meta.failedAttempts) * 1000
+        if (meta.lockoutUntilMillis <= longest) return meta
+        return meta.copy(lockoutUntilMillis = longest).also { writeMeta(it) }
+    }
+
+    private fun pinIsTooOld(meta: Meta): Boolean =
+        clock() - meta.lastPinUnlockMillis !in -CLOCK_TOLERANCE_MILLIS..PIN_REQUIRED_AFTER_MILLIS
 
     fun hasDuressPin(): Boolean = readMeta()?.duress != null
 
@@ -118,7 +129,7 @@ class AppVault(
     }
 
     fun unlock(pin: String): UnlockResult = synchronized(lock) {
-        val meta = readMeta() ?: return UnlockResult.NotSetUp
+        val meta = readSettledMeta() ?: return UnlockResult.NotSetUp
         val now = clock()
         if (meta.lockoutUntilMillis > now) return UnlockResult.LockedOut(meta.lockoutUntilMillis)
         val device = deviceSecret(meta) ?: return UnlockResult.DeviceKeyMissing
@@ -144,7 +155,7 @@ class AppVault(
 
     fun changePin(current: String, new: String): PinProblem? = synchronized(lock) {
         PinRules.check(new)?.let { return it }
-        val meta = readMeta() ?: return PinProblem.WrongPin
+        val meta = readSettledMeta() ?: return PinProblem.WrongPin
         if (meta.lockoutUntilMillis > clock()) return PinProblem.LockedOut
         val device = deviceSecret(meta) ?: return PinProblem.WrongPin
         try {
@@ -177,7 +188,7 @@ class AppVault(
     fun setDuressPin(currentPin: String, duressPin: String): PinProblem? = synchronized(lock) {
         PinRules.check(duressPin)?.let { return it }
         if (duressPin == currentPin) return PinProblem.SameAsPin
-        val meta = readMeta() ?: return PinProblem.WrongPin
+        val meta = readSettledMeta() ?: return PinProblem.WrongPin
         if (meta.lockoutUntilMillis > clock()) return PinProblem.LockedOut
         val device = deviceSecret(meta) ?: return PinProblem.WrongPin
         try {
@@ -219,7 +230,7 @@ class AppVault(
 
     fun biometricNeedsPin(): Boolean {
         val meta = readMeta() ?: return true
-        return clock() - meta.lastPinUnlockMillis > PIN_REQUIRED_AFTER_MILLIS || meta.lockoutUntilMillis > clock()
+        return pinIsTooOld(meta) || meta.lockoutUntilMillis > clock()
     }
 
     fun enableBiometric(secret: ByteArray): Boolean = synchronized(lock) {
@@ -241,10 +252,10 @@ class AppVault(
     }
 
     fun unlockWithBiometric(secret: ByteArray): UnlockResult = synchronized(lock) {
-        val meta = readMeta() ?: return UnlockResult.NotSetUp
+        val meta = readSettledMeta() ?: return UnlockResult.NotSetUp
         if (meta.lockoutUntilMillis > clock()) return UnlockResult.LockedOut(meta.lockoutUntilMillis)
         val bio = meta.biometric ?: return UnlockResult.BiometricRejected
-        if (clock() - meta.lastPinUnlockMillis > PIN_REQUIRED_AFTER_MILLIS) return UnlockResult.PinRequired
+        if (pinIsTooOld(meta)) return UnlockResult.PinRequired
         val device = deviceSecret(meta) ?: return UnlockResult.DeviceKeyMissing
         val wrap = bioKey(device, secret, bio.salt.hexToBytes())
         try {

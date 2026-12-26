@@ -257,4 +257,29 @@ class AppVaultTest {
         v.lock()
         assertFalse(vault().enableBiometric(crypto.randomBytes(BIOMETRIC_SECRET_LEN)))
     }
+
+    @Test
+    fun aClockMovedBackAsksForThePinInsteadOfTrustingTheFingerprint() {
+        now += 100L * 24 * 3600 * 1000
+        val v = vault()
+        v.setup("482915")
+        val secret = crypto.randomBytes(BIOMETRIC_SECRET_LEN)
+        assertTrue(v.enableBiometric(secret))
+        v.lock()
+        now -= 24L * 3600 * 1000
+        assertTrue(v.biometricNeedsPin())
+        assertEquals(UnlockResult.PinRequired, v.unlockWithBiometric(secret))
+    }
+
+    @Test
+    fun aClockMovedBackNeverStretchesTheLockout() {
+        val v = vault()
+        v.setup("482915")
+        now += 40L * 365 * 24 * 3600 * 1000
+        repeat(3) { v.unlock("111111") }
+        now -= 40L * 365 * 24 * 3600 * 1000
+        assertIs<UnlockResult.LockedOut>(v.unlock("482915"))
+        now += 5_000
+        assertEquals(UnlockResult.Success, v.unlock("482915"))
+    }
 }
