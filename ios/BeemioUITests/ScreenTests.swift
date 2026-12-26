@@ -6,18 +6,18 @@ final class ScreenTests: BeemioUITestCase {
         createIdentity()
         let old = pin
         let next = String(old.reversed()) + "7"
-        tab(3)
+        openSettings("security")
         app.buttons["changePin"].tap()
         enter(next)
         enter(next)
-        enter(next)
-        XCTAssertTrue(app.staticTexts["Wrong PIN"].waitForExistence(timeout: 15))
+        enter(next, submits: false)
+        expectProblem("Current PIN is incorrect")
         enter(old)
         enter(next)
         enter(old)
-        XCTAssertTrue(app.staticTexts["The PINs did not match. Start again."].waitForExistence(timeout: 5))
+        expectProblem("PINs do not match")
         enter(next)
-        enter(next)
+        enter(next, submits: false)
         XCTAssertTrue(app.buttons["lockNow"].waitForExistence(timeout: 20))
         app.buttons["lockNow"].tap()
         enter(old)
@@ -47,7 +47,8 @@ final class ScreenTests: BeemioUITestCase {
         let open = app.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 5), open.isEnabled { open.tap() }
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 20))
-        XCTAssertFalse(app.buttons["send"].isEnabled)
+        XCTAssertFalse(app.buttons["send-0"].exists)
+        waitForTor()
         XCTAssertTrue(app.buttons["createBeam"].isEnabled)
         app.buttons["Remove " + name].tap()
         XCTAssertTrue(app.staticTexts[name].waitForNonExistence(timeout: 5))
@@ -82,7 +83,7 @@ final class ScreenTests: BeemioUITestCase {
         XCTAssertTrue(element("ActivityListView").waitForNonExistence(timeout: 10))
 
         app.buttons["Delete note.txt"].tap()
-        app.alerts.buttons["Delete"].tap()
+        app.buttons["dialogConfirm"].tap()
         XCTAssertTrue(note.waitForNonExistence(timeout: 10))
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("note.txt").path))
         reset()
@@ -96,24 +97,21 @@ final class ScreenTests: BeemioUITestCase {
         app.buttons["openText"].tap()
         let text = element("text")
         XCTAssertTrue(text.waitForExistence(timeout: 5))
-        XCTAssertFalse(element("offline").exists)
         text.tap()
         text.typeText("hello")
-        app.buttons["OK"].firstMatch.tap()
-        reveal(app.buttons["sendText"])
-        XCTAssertFalse(app.buttons["sendText"].isEnabled)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        reveal(app.buttons["openBeam"])
+        XCTAssertFalse(app.buttons["send-0"].exists)
+        app.buttons["closeText"].tap()
+        XCTAssertTrue(text.waitForNonExistence(timeout: 5))
+        waitForTor()
         app.buttons["openBeam"].tap()
         let link = element("beamLink")
         XCTAssertTrue(link.waitForExistence(timeout: 5))
-        XCTAssertFalse(element("offline").exists)
         link.tap()
         link.typeText("BEEMIO:B1:AAAA")
         reveal(app.buttons["connect"])
         app.buttons["connect"].tap()
         XCTAssertTrue(app.staticTexts["That is not a Beemio beam link."].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["dialogCancel"].tap()
         reset()
     }
 
@@ -124,14 +122,21 @@ final class ScreenTests: BeemioUITestCase {
         app.buttons["getStarted"].tap()
         try audit("new pin")
         enter(pin)
-        enter(pin)
+        enter(pin, submits: false)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 30))
+        answerNotificationQuestion()
+        waitForTor()
         try audit("beam")
         for (index, name) in [(1, "devices"), (2, "activity"), (3, "settings")] {
             tab(index)
             try audit(name)
             app.swipeUp()
             try audit(name + " end")
+        }
+        for row in ["theme", "language", "network", "security", "about"] {
+            tab(0)
+            openSettings(row)
+            try audit(row)
         }
         tab(0)
         app.swipeUp()
@@ -141,14 +146,14 @@ final class ScreenTests: BeemioUITestCase {
             app.buttons[screen].tap()
             XCTAssertTrue(element(screen == "openText" ? "text" : "beamLink").waitForExistence(timeout: 5))
             try audit(screen)
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.buttons[screen == "openText" ? "closeText" : "dialogCancel"].tap()
         }
         tab(1)
         reveal(app.buttons["pairDevice"])
         app.buttons["pairDevice"].tap()
         XCTAssertTrue(element("qr").waitForExistence(timeout: 10))
         try audit("pair")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack()
         reset()
     }
 
@@ -174,13 +179,10 @@ final class ScreenTests: BeemioUITestCase {
         }
         let tabBar = tabArea
         let contrast = try ScreenContrast(app)
-        var systemTabTitles = tabBar.isNull || UIDevice.current.userInterfaceIdiom != .pad ? 0 : 4
         try app.performAccessibilityAudit(for: checks) { issue in
             guard let element = issue.element else {
-                let isTabTitle = issue.auditType == .dynamicType && issue.detailedDescription.hasSuffix("UILabel") && systemTabTitles > 0
-                if isTabTitle { systemTabTitles -= 1 }
-                print("AUDIT\(isTabTitle ? " exempt" : "") \(screen): \(issue.detailedDescription)")
-                return isTabTitle
+                print("AUDIT \(screen): \(issue.detailedDescription)")
+                return false
             }
             let measured = issue.auditType == .contrast ? contrast.ratio(in: Self.textArea(of: element.frame)) : 0
             let isExempt = switch issue.auditType {

@@ -23,7 +23,7 @@ final class ProtectionTests: BeemioUITestCase {
         defer { setBiometricsEnrolled(false) }
         startFresh()
         createIdentity()
-        tab(3)
+        openSettings("security")
         let toggle = app.switches["biometrics"]
         reveal(toggle)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -34,7 +34,7 @@ final class ProtectionTests: BeemioUITestCase {
         wait(for: [isOn], timeout: 10)
         while !app.buttons["lockNow"].isHittable { app.swipeDown() }
         app.buttons["lockNow"].tap()
-        XCTAssertTrue(app.staticTexts["Beemio is locked"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["digit-0"].waitForExistence(timeout: 15))
         let unlock = app.buttons["biometrics"]
         reveal(unlock)
         unlock.tap()
@@ -49,19 +49,19 @@ final class ProtectionTests: BeemioUITestCase {
         let folder = try SimulatorFiles.received()
         try SimulatorFiles.write("secret.txt", "synthetic", in: folder)
         let duress = String(pin.reversed()) + "7"
-        tab(3)
+        openSettings("security")
         reveal(app.buttons["duressPin"])
         app.buttons["duressPin"].tap()
         enter(pin)
         enter(pin)
-        enter(pin)
-        XCTAssertTrue(app.staticTexts["The duress PIN cannot match your real PIN."].waitForExistence(timeout: 15))
-        enter(pin)
+        expectProblem("Duress PIN can't match your real PIN")
         enter(duress)
-        enter(duress)
+        enter(duress, submits: false)
+        XCTAssertTrue(app.buttons["duressPin"].waitForExistence(timeout: 20))
+        app.buttons["duressPin"].tap()
         XCTAssertTrue(app.buttons["duressRemove"].waitForExistence(timeout: 20))
         launch()
-        XCTAssertTrue(app.staticTexts["Beemio is locked"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["digit-0"].waitForExistence(timeout: 15))
         enter(duress)
         XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 20))
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("secret.txt").path))

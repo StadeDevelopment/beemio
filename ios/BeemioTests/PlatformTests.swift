@@ -31,12 +31,13 @@ final class PlatformTests: XCTestCase {
         let information = try XCTUnwrap(Bundle.main.infoDictionary)
         XCTAssertNotNil(information["NSCameraUsageDescription"])
         XCTAssertNotNil(information["NSFaceIDUsageDescription"])
+        XCTAssertNotNil(information["NSLocalNetworkUsageDescription"])
         XCTAssertNil(information["UIBackgroundModes"])
         XCTAssertNil(information["NSAppTransportSecurity"])
         for language in ["en", "tr"] {
             let url = try XCTUnwrap(Bundle.main.url(forResource: "InfoPlist", withExtension: "strings", subdirectory: nil, localization: language))
             let texts = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
-            XCTAssertEqual(Set(texts.keys), ["NSCameraUsageDescription", "NSFaceIDUsageDescription"])
+            XCTAssertEqual(Set(texts.keys), ["NSCameraUsageDescription", "NSFaceIDUsageDescription", "NSLocalNetworkUsageDescription"])
         }
         XCTAssertNotNil(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
     }
