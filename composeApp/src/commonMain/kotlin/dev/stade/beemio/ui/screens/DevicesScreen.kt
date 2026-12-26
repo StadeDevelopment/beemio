@@ -88,6 +88,12 @@ fun DevicesScreen(state: BeemUiState, controller: BeemController, bottomPadding:
                 PrimaryButton(strings.pairDevice, onClick = { onPair(PairKind.OwnDevice) }, modifier = Modifier.fillMaxWidth())
             }
         }
+        if (state.hasUnsavedChanges) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                CardSurface { Text(strings.more.changesNotSaved, style = MaterialTheme.typography.bodyMedium, color = BeemColors.warning) }
+            }
+        }
         if (state.removedFromRing) {
             item {
                 Spacer(Modifier.height(12.dp))

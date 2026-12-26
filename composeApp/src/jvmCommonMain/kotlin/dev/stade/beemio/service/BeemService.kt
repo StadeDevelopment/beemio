@@ -104,6 +104,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -116,6 +117,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
+private const val SAVE_RETRY_MILLIS = 2_000L
 private const val INVITE_TTL_SEC = 600L
 private const val PROMPT_TIMEOUT_MS = 5 * 60_000L
 private const val CLOCK_TOLERANCE_MS = 60_000L
@@ -182,13 +184,14 @@ class BeemService(
         override fun load(): String? = onionKey
         override fun save(key: String) {
             onionKey = key
-            runCatching { persist() }
+            saveOrRetry()
         }
     }
     private val tor: TransportPlugin = torFactory(settings, onionKeys)
     private val received = platformReceivedFiles(downloads)
     private val incomingStore by lazy { DiskIncomingStore(crypto, received.root, File(dir, "incoming"), platform, received.publish) }
     private var autoLockJob: Job? = null
+    private var saveRetry: Job? = null
 
     private val lock = Mutex()
     private val promptLock = Mutex()
@@ -326,6 +329,20 @@ class BeemService(
                 encoded.zero()
             }
         }
+    }
+
+    private fun saveOrRetry(): Unit = synchronized(sessionGuard) {
+        saveRetry?.cancel()
+        saveRetry = null
+        val problem = runCatching { persist() }.exceptionOrNull()
+        if (problem != null) {
+            diag("storage: change not saved: ${problem::class.simpleName}")
+            saveRetry = scope.launch {
+                delay(SAVE_RETRY_MILLIS)
+                synchronized(sessionGuard) { if (isActive) saveOrRetry() }
+            }
+        }
+        _state.update { it.copy(hasUnsavedChanges = problem != null) }
     }
 
     override fun completeOnboarding(label: String, pin: String) {
@@ -514,6 +531,8 @@ class BeemService(
         pendingOffer?.complete(false)
         ringLoop?.cancel()
         ringLoop = null
+        saveRetry?.cancel()
+        saveRetry = null
         identity?.wipe()
         identity = null
         synchronized(peers) {
@@ -555,7 +574,8 @@ class BeemService(
                 pairingStatus = null,
                 incomingOffer = null,
                 ringSyncedAtEpochSec = null,
-                removedFromRing = false
+                removedFromRing = false,
+                hasUnsavedChanges = false
             )
         }
     }
@@ -947,7 +967,7 @@ class BeemService(
             lock.withLock {
                 this@BeemService.label = clean
                 ring.updateSelf(identity?.public ?: return@withLock, clean, platform, onionKey(), now())
-                persist()
+                saveOrRetry()
                 publishIdentity()
             }
             syncRing()
@@ -969,7 +989,7 @@ class BeemService(
             _state.update { it.copy(removedFromRing = true) }
         }
         refreshRingPeers()
-        persist()
+        saveOrRetry()
         publishIdentity()
     }
 
@@ -977,7 +997,7 @@ class BeemService(
         maybeAutoCheck()
         lock.withLock {
             val id = identity ?: return
-            if (ring.updateSelf(id.public, label, platform, onionKey(), now())) persist()
+            if (ring.updateSelf(id.public, label, platform, onionKey(), now())) saveOrRetry()
         }
         withdrawals.forEach { deliver(it) }
         ringLoop?.cancel()

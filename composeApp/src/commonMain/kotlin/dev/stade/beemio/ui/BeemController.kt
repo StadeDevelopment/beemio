@@ -140,6 +140,7 @@ data class BeemUiState(
     val lanBoost: Boolean = false,
     val ringSyncedAtEpochSec: Long? = null,
     val removedFromRing: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
     val bridges: String = ""
 )
 
