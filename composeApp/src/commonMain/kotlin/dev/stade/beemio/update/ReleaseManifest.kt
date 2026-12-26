@@ -16,6 +16,11 @@ private val SIGNING_CONTEXT = "Beemio release manifest v1\u0000".encodeToByteArr
 private val ASSET_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
 private val VERSION = Regex("^[0-9]+(\\.[0-9]+){1,3}$")
 
+const val INTEL_MAC_INSTALLER_MARKER = "-intel-"
+
+fun isIntelMac(osName: String, osArch: String): Boolean =
+    osName.lowercase().let { it.contains("mac") || it.contains("darwin") } && osArch.lowercase() in setOf("x86_64", "amd64")
+
 class ReleaseAsset(val name: String, val size: Long, val hash: String)
 
 class ReleaseManifest(val version: String, val assets: List<ReleaseAsset>) {
@@ -26,7 +31,10 @@ class ReleaseManifest(val version: String, val assets: List<ReleaseAsset>) {
         assets.forEach { append("asset ").append(it.name).append(' ').append(it.size).append(' ').append(it.hash).append('\n') }
     }
 
-    fun assetFor(suffix: String): ReleaseAsset? = assets.firstOrNull { it.name.lowercase().endsWith(suffix) }
+    fun assetFor(suffix: String, intelMac: Boolean = false): ReleaseAsset? = assets.firstOrNull {
+        val name = it.name.lowercase()
+        name.endsWith(suffix) && (suffix != ".dmg" || name.contains(INTEL_MAC_INSTALLER_MARKER) == intelMac)
+    }
 
     companion object {
         fun parse(text: String): ReleaseManifest? {

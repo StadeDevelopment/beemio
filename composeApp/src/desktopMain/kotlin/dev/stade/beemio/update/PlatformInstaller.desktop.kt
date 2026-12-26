@@ -20,6 +20,8 @@ private object DesktopInstaller : PlatformInstaller {
         else -> null
     }
 
+    override val intelMac: Boolean = isIntelMac(os, System.getProperty("os.arch").orEmpty())
+
     override fun install(file: File): Boolean = runCatching {
         val command = when {
             os.contains("mac") -> listOf("open", file.absolutePath)

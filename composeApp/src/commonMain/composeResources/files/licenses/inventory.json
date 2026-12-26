@@ -1335,6 +1335,7 @@
    "platformModules": [
     "org.jetbrains.compose.desktop:desktop-jvm-linux-x64:1.7.1",
     "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64:1.7.1",
+    "org.jetbrains.compose.desktop:desktop-jvm-macos-x64:1.7.1",
     "org.jetbrains.compose.desktop:desktop-jvm-windows-x64:1.7.1"
    ]
   },
@@ -1356,6 +1357,7 @@
    "platformModules": [
     "org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.8.18",
     "org.jetbrains.skiko:skiko-awt-runtime-macos-arm64:0.8.18",
+    "org.jetbrains.skiko:skiko-awt-runtime-macos-x64:0.8.18",
     "org.jetbrains.skiko:skiko-awt-runtime-windows-x64:0.8.18"
    ]
   },
