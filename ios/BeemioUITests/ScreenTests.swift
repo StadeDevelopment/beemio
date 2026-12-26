@@ -39,7 +39,7 @@ final class ScreenTests: BeemioUITestCase {
         if !file.waitForExistence(timeout: 15) {
             let browse = app.tabBars.buttons["Browse"]
             if browse.exists { browse.tap() }
-            let local = app.cells.matching(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
+            let local = app.cells.matching(NSPredicate(format: "label CONTAINS 'On My iP'")).firstMatch
             if local.waitForExistence(timeout: 5) { local.tap() }
         }
         XCTAssertTrue(file.waitForExistence(timeout: 15))
@@ -128,8 +128,12 @@ final class ScreenTests: BeemioUITestCase {
         for (index, name) in [(1, "devices"), (2, "activity"), (3, "settings")] {
             tab(index)
             try audit(name)
+            app.swipeUp()
+            try audit(name + " end")
         }
         tab(0)
+        app.swipeUp()
+        try audit("beam end")
         for screen in ["openText", "openBeam"] {
             reveal(app.buttons[screen])
             app.buttons[screen].tap()
@@ -147,6 +151,18 @@ final class ScreenTests: BeemioUITestCase {
     }
 
     private func audit(_ screen: String) throws {
+        let checks: [XCUIAccessibilityAuditType] = [
+            .elementDetection, .hitRegion, .sufficientElementDescription, .trait, .dynamicType, .textClipped, .contrast
+        ]
+        do {
+            try auditOnce(screen, XCUIAccessibilityAuditType(checks))
+        } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
+            print("AUDIT \(screen): timed out, running each check alone")
+            for check in checks { try auditOnce(screen, check) }
+        }
+    }
+
+    private func auditOnce(_ screen: String, _ checks: XCUIAccessibilityAuditType) throws {
         Thread.sleep(forTimeInterval: 1.5)
         let buttons = app.buttons.allElementsBoundByIndex.map { (label: $0.label.trimmingCharacters(in: .whitespaces), frame: $0.frame) }
         let labelled = buttons.filter { !$0.label.isEmpty }.map(\.frame)
@@ -154,18 +170,31 @@ final class ScreenTests: BeemioUITestCase {
         for button in buttons where button.label.isEmpty {
             XCTAssertTrue(labelled.contains(button.frame), "unlabelled button on \(screen) at \(button.frame)")
         }
-        let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .null
-        try app.performAccessibilityAudit(
-            for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait, .dynamicType, .textClipped, .contrast]
-        ) { issue in
-            guard let element = issue.element else { return false }
+        let tabBar = tabArea
+        let contrast = try ScreenContrast(app)
+        var systemTabTitles = tabBar.isNull || UIDevice.current.userInterfaceIdiom != .pad ? 0 : 4
+        try app.performAccessibilityAudit(for: checks) { issue in
+            guard let element = issue.element else {
+                let isTabTitle = issue.auditType == .dynamicType && issue.detailedDescription.hasSuffix("UILabel") && systemTabTitles > 0
+                if isTabTitle { systemTabTitles -= 1 }
+                print("AUDIT\(isTabTitle ? " exempt" : "") \(screen): \(issue.detailedDescription)")
+                return isTabTitle
+            }
+            let measured = issue.auditType == .contrast ? contrast.ratio(in: Self.textArea(of: element.frame)) : 0
             let isExempt = switch issue.auditType {
-            case .contrast: !element.isEnabled || element.frame.intersects(tabBar) || element.frame.height > 60
+            case .contrast:
+                !element.isEnabled || tabBar.contains(CGPoint(x: element.frame.midX, y: element.frame.midY))
+                    || measured >= 4.5
             case .hitRegion: [.textField, .textView, .other].contains(element.elementType)
             default: false
             }
-            print("AUDIT\(isExempt ? " exempt" : "") \(screen): \(issue.compactDescription) \(element.elementType.rawValue) \(element.identifier) \(element.label)")
+            print("AUDIT\(isExempt ? " exempt" : "") \(screen): \(issue.compactDescription) \(element.elementType.rawValue) \(element.identifier) \(element.label) \(measured)")
             return isExempt
         }
+    }
+
+    private static func textArea(of frame: CGRect) -> CGRect {
+        guard frame.height >= 72, frame.width > 240 else { return frame }
+        return CGRect(x: frame.minX + 76, y: frame.minY, width: frame.width - 76 - 44, height: frame.height)
     }
 }

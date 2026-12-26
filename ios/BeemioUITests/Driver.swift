@@ -46,7 +46,20 @@ class BeemioUITestCase: XCTestCase {
     }
 
     func tab(_ index: Int) {
-        app.tabBars.buttons.element(boundBy: index).tap()
+        (UIDevice.current.userInterfaceIdiom == .pad ? topTab(index) : app.tabBars.buttons.element(boundBy: index)).tap()
+    }
+
+    func topTab(_ index: Int) -> XCUIElement {
+        let kinds = [XCUIElement.ElementType.button, .cell, .radioButton, .tab].map(\.rawValue)
+        let name = ["Beam", "Devices", "Activity", "Settings"][index]
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", name, kinds)).firstMatch
+    }
+
+    var tabArea: CGRect {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            return app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .null
+        }
+        return (0..<4).map(topTab).filter(\.exists).reduce(CGRect.null) { $0.union($1.frame) }
     }
 
     func reveal(_ element: XCUIElement) {
