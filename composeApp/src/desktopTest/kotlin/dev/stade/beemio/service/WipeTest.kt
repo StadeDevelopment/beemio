@@ -1,5 +1,10 @@
 package dev.stade.beemio.service
 
+import kotlin.test.assertTrue
+import dev.stade.beemio.transfer.OutgoingFile
+import dev.stade.beemio.transfer.FileStream
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.CountDownLatch
 import dev.stade.beemio.interop.LoopbackNode
 import dev.stade.beemio.interop.SlowFile
 import dev.stade.beemio.interop.introduce
@@ -79,5 +84,37 @@ class WipeTest {
         receiver.service.lockNow()
         receiver.unlock()
         assertEquals(TransferStatus.Failed, receiver.state.transfers.first().status)
+    }
+
+    @Test
+    fun theKeysAreGoneBeforeAStuckTransferEnds() = runBlocking<Unit>(Dispatchers.Default) {
+        sender.setUp()
+        receiver.setUp()
+        introduce(sender, receiver)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            sender.service.addFiles(listOf(StuckFile(entered, release)))
+            sender.service.send(sender.state.peers.first().key)
+            assertTrue(entered.await(10, TimeUnit.SECONDS))
+            sender.service.resetEverything()
+            sender.until("the keys are gone", 3_000) { !File(sender.dir, "vault.meta").exists() }
+        } finally {
+            release.countDown()
+        }
+        sender.until("wiped") { sender.state.vault == VaultPhase.NotSetUp }
+    }
+}
+
+private class StuckFile(private val entered: CountDownLatch, private val release: CountDownLatch) : OutgoingFile {
+    override val path = "stuck.bin"
+    override val size = 1_000L
+    override suspend fun open(): FileStream = object : FileStream {
+        override suspend fun read(buffer: ByteArray): Int {
+            entered.countDown()
+            release.await(30, TimeUnit.SECONDS)
+            return -1
+        }
+        override fun close() {}
     }
 }

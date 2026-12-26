@@ -566,6 +566,8 @@ class BeemService(
 
     private suspend fun wipeEverything() {
         lockInternal()
+        biometric.clear()
+        vault.wipe()
         withdrawals.clear()
         val running = jobs.values.toList()
         running.forEach { it.cancel() }
@@ -574,8 +576,6 @@ class BeemService(
         runCatching { tor.stop() }
         torStarted = false
         onionKey = null
-        biometric.clear()
-        vault.wipe()
         File(dir, "incoming").deleteRecursively()
         File(dir, "tor").deleteRecursively()
         _state.value = freshState()
