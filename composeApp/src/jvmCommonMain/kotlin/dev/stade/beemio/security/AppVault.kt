@@ -82,7 +82,9 @@ class AppVault(
 
     fun deviceKeyKind(): DeviceKeyKind? = readMeta()?.let { DeviceKeyKind.of(it.deviceKey) }
 
-    fun lockoutUntilMillis(): Long = synchronized(lock) { readSettledMeta()?.lockoutUntilMillis ?: 0L }
+    fun lockoutUntilMillis(): Long = synchronized(lock) {
+        runCatching { readSettledMeta() }.getOrElse { readMeta() }?.lockoutUntilMillis ?: 0L
+    }
 
     private fun readSettledMeta(): Meta? {
         val meta = readMeta() ?: return null

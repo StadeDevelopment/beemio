@@ -272,6 +272,22 @@ class AppVaultTest {
     }
 
     @Test
+    fun aFullDiskNeverHidesTheLockout() {
+        val v = vault()
+        v.setup("482915")
+        now += 40L * 365 * 24 * 3600 * 1000
+        repeat(3) { v.unlock("111111") }
+        now -= 40L * 365 * 24 * 3600 * 1000
+        assertTrue(dir.setWritable(false))
+        try {
+            assertTrue(v.lockoutUntilMillis() > now)
+        } finally {
+            dir.setWritable(true)
+        }
+        assertEquals(now + 5_000, v.lockoutUntilMillis())
+    }
+
+    @Test
     fun aClockMovedBackNeverStretchesTheLockout() {
         val v = vault()
         v.setup("482915")
