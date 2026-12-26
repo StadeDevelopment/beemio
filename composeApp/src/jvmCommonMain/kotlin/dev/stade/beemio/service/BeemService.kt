@@ -140,6 +140,8 @@ private const val KV_UPDATE_LAST = "update.lastCheck"
 private const val UPDATE_INTERVAL_SEC = 24 * 3600L
 private const val TEXT_REPLY_TIMEOUT_MS = 60_000L
 
+internal fun isUpdateCheckDue(last: Long, now: Long): Boolean = now - last !in 0 until UPDATE_INTERVAL_SEC
+
 private fun textPreview(text: String): String {
     val line = text.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: ""
     return "“" + (if (line.length > 60) line.take(60) + "…" else line) + "”"
@@ -1234,7 +1236,7 @@ class BeemService(
     private fun maybeAutoCheck() {
         if (kv.read(KV_UPDATE_AUTO) != "1") return
         val last = kv.read(KV_UPDATE_LAST)?.toLongOrNull() ?: 0L
-        if (now() - last >= UPDATE_INTERVAL_SEC) runUpdateCheck(quiet = true)
+        if (isUpdateCheckDue(last, now())) runUpdateCheck(quiet = true)
     }
 
     override fun dismissIncomingText(id: Long) {
