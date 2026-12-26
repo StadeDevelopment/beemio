@@ -206,4 +206,34 @@ class RingTest {
         assertNotNull(Ring.isRingMessage(bytes).takeIf { it })
         assertFalse(Ring.isRingMessage(byteArrayOf(0x01)))
     }
+
+    private fun RingState.withKey(generation: Long, updatedAt: Long) =
+        RingState(RingKey(current.key, generation, updatedAt, current.updatedBy), previous, records)
+
+    @Test
+    fun countersThatWouldOverflowAreRefused() {
+        val state = Device("A").ring.state!!
+        for (hostile in listOf(Long.MAX_VALUE, Long.MIN_VALUE, -1L)) {
+            assertFailsWith<ProtocolException>("generation $hostile") { Ring.decode(crypto, Ring.encode(state.withKey(hostile, 1))) }
+            assertFailsWith<ProtocolException>("time $hostile") { Ring.decode(crypto, Ring.encode(state.withKey(1, hostile))) }
+            val records = state.records.mapValues { (_, r) ->
+                RingRecord(r.identity, r.fingerprint, r.label, r.platform, r.onionKey, hostile, r.updatedAt, r.updatedBy, r.removed)
+            }
+            assertFailsWith<ProtocolException>("revision $hostile") {
+                Ring.decode(crypto, Ring.encode(RingState(state.current, null, records)))
+            }
+        }
+        assertEquals(1_000L, Ring.decode(crypto, Ring.encode(state.withKey(7, 1_000))).current.updatedAt)
+    }
+
+    @Test
+    fun aMergeNeverGrowsPastWhatOtherDevicesAccept() {
+        val state = Device("A").ring.state!!
+        val sample = state.records.values.first()
+        fun many(prefix: String) = RingState(state.current, null, (0 until 200).associate {
+            val fp = prefix + it.toString(16).padStart(62, '0')
+            fp to RingRecord(sample.identity, fp, "x", "linux", sample.onionKey, 1, 1, fp, false)
+        })
+        assertFailsWith<ProtocolException> { Ring.merge(crypto, many("aa"), many("bb"), sample.fingerprint, 1) }
+    }
 }
