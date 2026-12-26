@@ -133,6 +133,7 @@ private fun useDynamicColor(): Boolean = isDynamicColorSupported && UiSettings.d
 @Composable
 fun BeemioTheme(content: @Composable () -> Unit) {
     val dark = isBeemDarkTheme()
+    MatchSystemBars(dark)
     val dynamicScheme = if (useDynamicColor()) platformDynamicColorScheme(dark) else null
     MaterialTheme(
         colorScheme = dynamicScheme ?: if (dark) DarkColors else LightColors,
