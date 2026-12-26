@@ -39,10 +39,13 @@ class DiskIncomingStore(
         staging.listFiles()?.forEach { it.delete() }
     }
 
-    override fun hasSpaceFor(bytes: Long): Boolean =
-        root.usableSpace - SPACE_MARGIN > bytes && staging.usableSpace - SPACE_MARGIN > bytes
+    override fun hasSpaceFor(bytes: Long): Boolean = listOf(root, staging).all {
+        it.mkdirs()
+        it.usableSpace - SPACE_MARGIN > bytes
+    }
 
     override suspend fun begin(transferId: ByteArray, entry: IncomingEntry): IncomingFile = withContext(Dispatchers.IO) {
+        staging.mkdirs()
         val part = File(staging, UUID.randomUUID().toString() + ".part")
         runCatching {
             Files.createFile(part.toPath(), PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))

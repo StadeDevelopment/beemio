@@ -104,6 +104,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -146,6 +147,7 @@ private fun textPreview(text: String): String {
 private const val BEAM_MAX_ATTEMPTS = 3
 private val FINISHED = setOf(TransferStatus.Done, TransferStatus.Declined, TransferStatus.Failed, TransferStatus.Cancelled)
 private const val RESUME_MAX_ATTEMPTS = 8
+private const val WIPE_WAIT_MS = 10_000L
 private const val PARKED_ROW_WAIT_MS = 2_000L
 private const val RESUME_WAIT_MS = 31 * 60_000L
 
@@ -530,12 +532,16 @@ class BeemService(
         }
         synchronized(selected) { selected.clear() }
         withdrawals.forEach { it.job?.cancel() }
+        val abandoned = resumeRows.values.map { it.id }.toSet()
         resumeRows.clear()
         scope.launch { resumeCache.clear() }
         vault.lock()
         _state.update {
             it.copy(
                 vault = if (vault.isSetUp()) VaultPhase.Locked else VaultPhase.NotSetUp,
+                transfers = it.transfers.map { t ->
+                    if (t.id in abandoned && t.status == TransferStatus.Resuming) t.copy(status = TransferStatus.Failed, detail = "") else t
+                },
                 sharedText = null,
                 incomingTexts = emptyList(),
                 unlocking = false,
@@ -561,7 +567,10 @@ class BeemService(
     private suspend fun wipeEverything() {
         lockInternal()
         withdrawals.clear()
-        jobs.values.forEach { it.cancel() }
+        val running = jobs.values.toList()
+        running.forEach { it.cancel() }
+        withTimeoutOrNull(WIPE_WAIT_MS) { running.joinAll() }
+        resumeCache.clear()
         runCatching { tor.stop() }
         torStarted = false
         onionKey = null

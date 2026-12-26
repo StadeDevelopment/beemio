@@ -44,4 +44,40 @@ class WipeTest {
         sender.transferOnceIt("is cancelled") { it.status == TransferStatus.Cancelled }
         receiver.until("the staged part is gone", 5_000) { receiver.staged().isEmpty() }
     }
+
+    @Test
+    fun nothingIsWrittenAfterAReset() = runBlocking<Unit>(Dispatchers.Default) {
+        runningTransfer(files = 150)
+        receiver.service.resetEverything()
+        receiver.until("wiped") { receiver.state.vault == VaultPhase.NotSetUp }
+        val saved = receiver.downloads.listFiles().orEmpty().size
+        delay(1_500)
+        assertEquals(saved, receiver.downloads.listFiles().orEmpty().size)
+        assertEquals(emptyList(), receiver.staged())
+    }
+
+    @Test
+    fun filesCanBeReceivedAgainAfterAResetWithoutARestart() = runBlocking<Unit>(Dispatchers.Default) {
+        runningTransfer()
+        receiver.service.resetEverything()
+        receiver.until("wiped") { receiver.state.vault == VaultPhase.NotSetUp }
+        sender.service.cancelTransfer(sender.state.transfers.first().id)
+        receiver.setUp()
+        sender.service.removePeer(sender.state.peers.first().key)
+        sender.until("the old pairing is gone") { sender.state.peers.isEmpty() }
+        introduce(receiver, sender)
+        sender.send("Receiver", SlowFile("again.bin", chunks = 2, pauseMs = 1))
+        receiver.accept()
+        sender.transferOnceIt("finishes") { it.firstName == "again.bin" && it.status == TransferStatus.Done }
+    }
+
+    @Test
+    fun aLockLeavesNoTransferWaitingForever() = runBlocking<Unit>(Dispatchers.Default) {
+        runningTransfer()
+        receiver.transport.goOffline()
+        receiver.transferOnceIt("waits") { it.status == TransferStatus.Resuming }
+        receiver.service.lockNow()
+        receiver.unlock()
+        assertEquals(TransferStatus.Failed, receiver.state.transfers.first().status)
+    }
 }
