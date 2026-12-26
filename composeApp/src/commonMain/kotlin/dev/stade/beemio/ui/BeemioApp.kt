@@ -85,7 +85,7 @@ fun BeemioApp(controller: BeemController) {
                 val state by controller.state.collectAsState()
                 when (state.vault) {
                     VaultPhase.NotSetUp -> Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                        OnboardingScreen(controller.defaultDeviceLabel, state.generating, controller::completeOnboarding)
+                        OnboardingScreen(controller.defaultDeviceLabel, state.generating, state.unlockError == UnlockError.Storage, controller::completeOnboarding)
                     }
                     VaultPhase.Locked -> Box(Modifier.statusBarsPadding().navigationBarsPadding()) {
                         LockScreen(state, controller)

@@ -65,6 +65,7 @@ fun PinSetupScreen(
                         PinProblem.WrongPin -> fail(strings.wrongCurrentPin, Phase.Current)
                         PinProblem.SameAsPin -> fail(strings.duressSameAsPin, Phase.New)
                         PinProblem.LockedOut -> fail(strings.tryLater, Phase.Current)
+                        PinProblem.Storage -> fail(strings.more.storageFailed, Phase.Current)
                         PinProblem.Length, PinProblem.NotDigits -> fail(strings.pinTooShort, Phase.New)
                     }
                 }

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +39,12 @@ import dev.stade.beemio.ui.theme.BeemioMark
 import dev.stade.beemio.ui.i18n.upperFor
 
 @Composable
-fun OnboardingScreen(defaultLabel: String, generating: Boolean, onStart: (String, String) -> Unit) {
+fun OnboardingScreen(defaultLabel: String, generating: Boolean, failed: Boolean, onStart: (String, String) -> Unit) {
     val strings = LocalStrings.current
     var name by remember { mutableStateOf(defaultLabel) }
     var step by remember { mutableStateOf(0) }
+
+    LaunchedEffect(failed) { if (failed) step = 0 }
 
     if (step > 0) {
         if (generating) {
@@ -104,6 +107,10 @@ fun OnboardingScreen(defaultLabel: String, generating: Boolean, onStart: (String
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp)
         )
+        if (failed) {
+            Spacer(Modifier.height(12.dp))
+            Text(strings.more.storageFailed, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
         Spacer(Modifier.height(20.dp))
         PrimaryButton(strings.getStarted, onClick = { step = 1 }, modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp))
         Spacer(Modifier.height(48.dp))

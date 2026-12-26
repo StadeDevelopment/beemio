@@ -266,6 +266,7 @@ data class MoreStrings(
     val pasteClipboard: String,
     val textTooLong: String,
     val incomingText: (String) -> String,
+    val storageFailed: String,
 )
 
 val EnglishMore = MoreStrings(
@@ -291,6 +292,7 @@ val EnglishMore = MoreStrings(
     pasteClipboard = "Paste",
     textTooLong = "Only the first 16,000 characters are sent",
     incomingText = { "$it sent you text" },
+    storageFailed = "Beemio could not use this device's storage. Free up some space and try again. Nothing was deleted.",
 )
 
 val TurkishMore = MoreStrings(
@@ -316,6 +318,7 @@ val TurkishMore = MoreStrings(
     pasteClipboard = "Yapıştır",
     textTooLong = "Yalnızca ilk 16.000 karakter gönderilir",
     incomingText = { "$it cihazından metin geldi" },
+    storageFailed = "Beemio bu cihazın depolamasını kullanamadı. Biraz yer açıp yeniden dene. Hiçbir şey silinmedi.",
 )
 
 val EnglishStrings = AppStrings(

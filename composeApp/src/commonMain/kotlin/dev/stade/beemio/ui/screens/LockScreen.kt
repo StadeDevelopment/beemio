@@ -72,6 +72,7 @@ fun LockScreen(state: BeemUiState, controller: BeemController) {
     LaunchedEffect(state.unlocking, state.unlockError) {
         if (submitted && !state.unlocking) {
             submitted = false
+            if (state.unlockError == UnlockError.Storage) pin = ""
             if (state.unlockError == UnlockError.Wrong || state.lockoutUntilMillis > now) {
                 error = strings.pinWrong
                 launch { shake.shake() }
@@ -126,7 +127,8 @@ fun LockScreen(state: BeemUiState, controller: BeemController) {
             },
             shakeOffset = shake.value,
             error = error,
-            status = if (lockedOut) strings.retryIn(formatWait((state.lockoutUntilMillis - now + 999) / 1000)) else notice.takeIf { error == null },
+            status = if (lockedOut) strings.retryIn(formatWait((state.lockoutUntilMillis - now + 999) / 1000))
+                else if (state.unlockError == UnlockError.Storage) strings.more.storageFailed else notice.takeIf { error == null },
             busy = state.unlocking,
             enabled = !lockedOut,
             scrambled = state.security.scrambledPad

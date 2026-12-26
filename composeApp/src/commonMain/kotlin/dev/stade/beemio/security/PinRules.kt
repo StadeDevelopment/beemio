@@ -5,7 +5,7 @@ const val PIN_MAX = 16
 private val LOCKOUT_SECONDS = mapOf(3 to 5L, 4 to 15L, 5 to 30L, 6 to 60L, 7 to 300L, 8 to 900L, 9 to 3600L)
 private const val LOCKOUT_MAX_SECONDS = 86_400L
 
-enum class PinProblem { Length, NotDigits, SameAsPin, WrongPin, LockedOut }
+enum class PinProblem { Length, NotDigits, SameAsPin, WrongPin, LockedOut, Storage }
 
 object PinRules {
     fun check(pin: String): PinProblem? {

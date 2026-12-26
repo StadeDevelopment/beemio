@@ -52,6 +52,52 @@ class StorageFailureTest {
         assertNotNull(withTimeoutOrNull(5_000) { while (!condition()) delay(10); true }, what)
 
     @Test
+    fun aFullDiskNeitherHangsNorCondemnsTheVault() = runBlocking<Unit>(Dispatchers.Default) {
+        val s = service(MemoryDeviceStore())
+        s.completeOnboarding("Node", LoopbackNode.SYNTHETIC_PIN)
+        s.reach("set up") { s.state.value.vault == VaultPhase.Unlocked }
+        s.lockNow()
+        assertTrue(dir.setWritable(false))
+        for (pin in listOf(LoopbackNode.SYNTHETIC_PIN, "314159")) {
+            s.unlock(pin)
+            s.reach("an answer") { !s.state.value.unlocking }
+            assertEquals(UnlockError.Storage, s.state.value.unlockError)
+            assertEquals(VaultPhase.Locked, s.state.value.vault)
+        }
+        dir.setWritable(true)
+        s.unlock(LoopbackNode.SYNTHETIC_PIN)
+        s.reach("unlocked") { s.state.value.vault == VaultPhase.Unlocked }
+    }
+
+    @Test
+    fun aFullDiskWhileChangingAPinIsReportedAndKeepsTheOldPin() = runBlocking<Unit>(Dispatchers.Default) {
+        val s = service(MemoryDeviceStore())
+        s.completeOnboarding("Node", LoopbackNode.SYNTHETIC_PIN)
+        s.reach("set up") { s.state.value.vault == VaultPhase.Unlocked }
+        assertTrue(dir.setWritable(false))
+        val answers = java.util.concurrent.CopyOnWriteArrayList<PinProblem?>()
+        s.changePin(LoopbackNode.SYNTHETIC_PIN, "314159") { answers += it }
+        s.setDuressPin(LoopbackNode.SYNTHETIC_PIN, "314159") { answers += it }
+        s.reach("both answers") { answers.size == 2 }
+        assertEquals(listOf<PinProblem?>(PinProblem.Storage, PinProblem.Storage), answers.toList())
+        dir.setWritable(true)
+        s.lockNow()
+        s.unlock(LoopbackNode.SYNTHETIC_PIN)
+        s.reach("unlocked") { s.state.value.vault == VaultPhase.Unlocked }
+        assertFalse(s.state.value.security.hasDuressPin)
+    }
+
+    @Test
+    fun aFailedSetUpCanBeTriedAgain() = runBlocking<Unit>(Dispatchers.Default) {
+        val s = service(FailingDeviceStore())
+        s.completeOnboarding("Node", LoopbackNode.SYNTHETIC_PIN)
+        s.reach("an answer") { !s.state.value.generating }
+        assertEquals(VaultPhase.NotSetUp, s.state.value.vault)
+        assertEquals(UnlockError.Storage, s.state.value.unlockError)
+        assertFalse(File(dir, "vault.meta").exists())
+    }
+
+    @Test
     fun lockingWhileSavingNeverDamagesThePairings() = runBlocking<Unit>(Dispatchers.Default) {
         val a = LoopbackNode("Sender", root, registry)
         val b = LoopbackNode("Receiver", root, registry)

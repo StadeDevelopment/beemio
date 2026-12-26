@@ -67,7 +67,7 @@ data class OfferUi(val peerLabel: String, val peerId: String, val files: List<Of
 
 enum class VaultPhase { NotSetUp, Locked, Unlocked }
 
-enum class UnlockError { Wrong, DeviceKeyMissing, Damaged }
+enum class UnlockError { Wrong, DeviceKeyMissing, Damaged, Storage }
 
 enum class KeyProtection { AndroidKeystore, MacKeychain, WindowsDpapi, SecretService, File }
 

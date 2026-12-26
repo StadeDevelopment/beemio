@@ -328,16 +328,24 @@ class BeemService(
 
     override fun completeOnboarding(label: String, pin: String) {
         if (vault.isSetUp() || PinRules.check(pin) != null) return
-        _state.update { it.copy(generating = true) }
+        _state.update { it.copy(generating = true, unlockError = null) }
         scope.launch {
-            lock.withLock {
-                vault.setup(pin)
-                val fresh = OpaqueLocalIdentity.generate()
-                identity = fresh
-                this@BeemService.label = DeviceLabel.fit(label.trim()).ifEmpty { DeviceLabel.fit(defaultDeviceLabel) }
-                ring.start(fresh.public, null, this@BeemService.label, platform, null, now())
-                persist()
-                publishIdentity()
+            val problem = lock.withLock {
+                runCatching {
+                    vault.setup(pin)
+                    val fresh = OpaqueLocalIdentity.generate()
+                    identity = fresh
+                    this@BeemService.label = DeviceLabel.fit(label.trim()).ifEmpty { DeviceLabel.fit(defaultDeviceLabel) }
+                    ring.start(fresh.public, null, this@BeemService.label, platform, null, now())
+                    persist()
+                    publishIdentity()
+                }.exceptionOrNull()
+            }
+            if (problem != null) {
+                diag("setup: failed: ${problem.message}")
+                lock.withLock { wipeEverything() }
+                _state.update { it.copy(unlockError = UnlockError.Storage) }
+                return@launch
             }
             applyPendingShares()
             startTor()
@@ -349,7 +357,7 @@ class BeemService(
         if (_state.value.unlocking) return
         _state.update { it.copy(unlocking = true, unlockError = null, biometricNotice = null) }
         scope.launch {
-            lock.withLock { handleUnlock(vault.unlock(pin)) }
+            lock.withLock { runCatching { vault.unlock(pin) }.fold({ handleUnlock(it) }, { storageFailed(it) }) }
             afterUnlock()
         }
     }
@@ -366,7 +374,12 @@ class BeemService(
             when (r) {
                 is BiometricResult.Success -> {
                     lock.withLock {
-                        val result = try { vault.unlockWithBiometric(r.secret) } finally { r.secret.zero() }
+                        val attempt = runCatching { vault.unlockWithBiometric(r.secret) }
+                        r.secret.zero()
+                        val result = attempt.getOrElse {
+                            storageFailed(it)
+                            return@launch
+                        }
                         if (result == UnlockResult.BiometricRejected) {
                             vault.disableBiometric()
                             biometric.clear()
@@ -424,6 +437,8 @@ class BeemService(
         }
         val snapshot = restored.getOrNull()
         if (restored.isFailure) {
+            val problem = restored.exceptionOrNull()
+            if (problem is java.io.IOException) return storageFailed(problem)
             vault.lock()
             _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
             return
@@ -440,14 +455,22 @@ class BeemService(
         val me = identity!!
         ring.start(me.public, snapshot?.ring, label, platform, onionKey(), now())
         refreshRingPeers()
-        if (runCatching { persist() }.isFailure) {
+        val unsaved = runCatching { persist() }.exceptionOrNull()
+        if (unsaved != null) {
             me.wipe()
             identity = null
+            if (unsaved is java.io.IOException) return storageFailed(unsaved)
             vault.lock()
             _state.update { it.copy(unlocking = false, unlockError = UnlockError.Damaged) }
             return
         }
         publishIdentity()
+    }
+
+    private fun storageFailed(problem: Throwable) {
+        diag("unlock: storage failed: ${problem::class.simpleName}")
+        vault.lock()
+        _state.update { it.copy(unlocking = false, unlockError = UnlockError.Storage) }
     }
 
     private suspend fun handleUnlock(result: UnlockResult) {
@@ -551,7 +574,7 @@ class BeemService(
 
     override fun changePin(current: String, new: String, onResult: (PinProblem?) -> Unit) {
         scope.launch {
-            val problem = vault.changePin(current, new)
+            val problem = reportingStorage { vault.changePin(current, new) }
             _state.update { it.copy(lockoutUntilMillis = vault.lockoutUntilMillis()) }
             withContext(Dispatchers.Main) { onResult(problem) }
         }
@@ -559,14 +582,19 @@ class BeemService(
 
     override fun setDuressPin(current: String, duress: String, onResult: (PinProblem?) -> Unit) {
         scope.launch {
-            val problem = vault.setDuressPin(current, duress)
+            val problem = reportingStorage { vault.setDuressPin(current, duress) }
             _state.update { it.copy(security = securityUi(), lockoutUntilMillis = vault.lockoutUntilMillis()) }
             withContext(Dispatchers.Main) { onResult(problem) }
         }
     }
 
+    private fun reportingStorage(change: () -> PinProblem?): PinProblem? = runCatching(change).getOrElse {
+        diag("pin: storage failed: ${it::class.simpleName}")
+        PinProblem.Storage
+    }
+
     override fun clearDuressPin() {
-        vault.clearDuressPin()
+        runCatching { vault.clearDuressPin() }.onFailure { diag("pin: storage failed: ${it::class.simpleName}") }
         _state.update { it.copy(security = securityUi()) }
     }
 
