@@ -25,6 +25,14 @@ const val IDLE_TIMEOUT_MS = 90_000L
 
 private class Received(val bytes: ByteArray?)
 
+private suspend fun <T> storing(step: suspend () -> T): T = try {
+    step()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    throw IncomingStoreException(e)
+}
+
 private class Answer(val decision: OfferDecision?)
 
 private class Inbox(private val scope: CoroutineScope, private val channel: SecureChannel) {
@@ -103,6 +111,8 @@ sealed interface SendOutcome {
 
 class ConnectionLostException(message: String) : Exception(message)
 
+class IncomingStoreException(cause: Throwable) : Exception(cause.message, cause)
+
 class TransferParkedException(message: String, val key: String) : Exception(message)
 
 class TransferCancelledByUser : CancellationException("cancelled by the user") {
@@ -114,8 +124,8 @@ class TransferCancelledByUser : CancellationException("cancelled by the user") {
 fun Throwable.userCancel(): TransferCancelledByUser? =
     generateSequence(this) { it.cause }.filterIsInstance<TransferCancelledByUser>().lastOrNull()
 
-private suspend fun SecureChannel.sendCancelAndAwaitClose(): Boolean {
-    send(TransferCodec.encode(TransferMessage.Cancel(CancelReason.User)))
+private suspend fun SecureChannel.sendCancelAndAwaitClose(reason: CancelReason = CancelReason.User): Boolean {
+    send(TransferCodec.encode(TransferMessage.Cancel(reason)))
     return withTimeoutOrNull(FAREWELL_TIMEOUT_MS) {
         while (receive() != null) Unit
         true
@@ -457,7 +467,7 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
         }
 
         suspend fun openCurrent(): IncomingFile =
-            current ?: store.begin(incoming.transferId, incoming.entries[accepted[cursor]]).also { current = it }
+            current ?: storing { store.begin(incoming.transferId, incoming.entries[accepted[cursor]]) }.also { current = it }
 
         try {
             while (true) {
@@ -472,7 +482,7 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
                         protocol(written + m.data.size <= entry.size) { "file exceeds declared size" }
                         val file = openCurrent()
                         hasher.update(m.data)
-                        file.write(m.data)
+                        storing { file.write(m.data) }
                         written += m.data.size
                         done += m.data.size
                         onProgress(TransferProgress(done, total, m.index))
@@ -483,7 +493,7 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
                         protocol(written == entry.size) { "file shorter than declared" }
                         val file = openCurrent()
                         val ok = crypto.constantTimeEquals(hasher.digest(), entry.hash)
-                        if (ok) saved[m.index] = file.commit() else { file.discard(); failed += m.index }
+                        if (ok) saved[m.index] = storing { file.commit() } else { file.discard(); failed += m.index }
                         current = null
                         cursor++
                         written = 0L
@@ -504,13 +514,16 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
             }
         } catch (e: Throwable) {
             val cache = resume
-            if (cache != null && cursor < accepted.size && e !is ProtocolException && e !is CancellationException) {
+            if (cache != null && cursor < accepted.size && e !is ProtocolException && e !is CancellationException && e !is IncomingStoreException) {
                 cache.park(ParkedTransfer(key, accepted, cursor, saved.toMap(), failed.toSet(), current, written, hasher, done, total, cache.now()))
                 throw TransferParkedException(e.message ?: "connection lost", key)
             }
-            current?.let { runCatching { it.discard() } }
-            if (e is ProtocolException) {
-                runCatching { channel.send(TransferCodec.encode(TransferMessage.Cancel(CancelReason.Failure))) }
+            withContext(NonCancellable) {
+                current?.let { runCatching { it.discard() } }
+                if (e is ProtocolException || e is IncomingStoreException) {
+                    inbox.close()
+                    runCatching { channel.sendCancelAndAwaitClose(CancelReason.Failure) }
+                }
             }
             throw e
         }
