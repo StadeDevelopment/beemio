@@ -184,6 +184,10 @@ struct OfflineNotice: View {
             Notice(title: model.strings(.offlineTitle), message: model.strings(.offlineBody))
                 .accessibilityIdentifier("offline")
                 .padding(.vertical, 8)
+        } else if model.snapshot.connection != .online {
+            Notice(title: model.torStatus, message: model.strings(model.torHint))
+                .accessibilityIdentifier("torNotice")
+                .padding(.vertical, 8)
         }
     }
 }
@@ -202,6 +206,25 @@ struct ErrorText: View {
 }
 
 extension AppModel {
+    var torStatus: String {
+        guard isOnline else { return strings(.torNotIncluded) }
+        return switch snapshot.connection {
+        case .off, .suspended: strings(.torOff)
+        case .starting(let percent): strings(.torStarting, percent.formatted(.percent.locale(language.locale)))
+        case .publishing: strings(.torPublishing)
+        case .online: strings(.torReady)
+        case .failed: strings(.torFailed)
+        }
+    }
+
+    var torHint: TextKey {
+        switch snapshot.connection {
+        case .failed(.clock): .torFailedClock
+        case .failed: .torFailedBody
+        default: .torStartingBody
+        }
+    }
+
     func size(_ bytes: Int64) -> String {
         bytes.formatted(.byteCount(style: .file).locale(language.locale))
     }

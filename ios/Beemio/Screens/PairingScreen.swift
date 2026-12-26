@@ -86,6 +86,8 @@ private struct ShowCodeView: View {
         VStack(spacing: 16) {
             if !model.isOnline {
                 Notice(title: model.strings(.offlineTitle), message: model.strings(.offlineCodeBody)).accessibilityIdentifier("offlineCode")
+            } else {
+                OfflineNotice()
             }
             if let invite = model.snapshot.invite, invite.kind == kind {
                 TimelineView(.periodic(from: .now, by: 1)) { context in

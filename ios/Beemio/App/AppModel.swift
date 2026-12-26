@@ -57,6 +57,7 @@ final class AppModel {
     @ObservationIgnored private var idleWatcher: Task<Void, Never>?
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var locking: Task<Void, Never>?
+    @ObservationIgnored private var sceneChange: Task<Void, Never>?
 
     init(
         makeNode: (@Sendable () throws -> BeemioNode)? = nil,
@@ -66,9 +67,9 @@ final class AppModel {
     ) {
         let namespace = Self.keychain
         self.makeNode = makeNode ?? {
-            try BeemioNode(
-                root: ProtectedDirectory.applicationSupport(named: "Beemio").url,
-                deviceKeys: KeychainDeviceKeyStore(namespace: namespace)
+            let root = try ProtectedDirectory.applicationSupport(named: "Beemio").url
+            return try BeemioNode(
+                root: root, deviceKeys: KeychainDeviceKeyStore(namespace: namespace), transport: TorTransport(root: root)
             )
         }
         self.biometrics = biometrics ?? KeychainBiometricVault(namespace: namespace, account: "biometric-secret")
@@ -194,11 +195,22 @@ final class AppModel {
     }
 
     func enterBackground() {
-        if appLock.enterBackground() == .lock { lock(suggestingBiometrics: true) }
+        if appLock.enterBackground() == .lock { lock(suggestingBiometrics: true) } else { followScene { await $0.suspend() } }
     }
 
     func enterForeground() {
-        if appLock.enterForeground() == .lock { lock(suggestingBiometrics: true) }
+        if appLock.enterForeground() == .lock { lock(suggestingBiometrics: true) } else { followScene { await $0.resume() } }
+    }
+
+    private func followScene(_ change: @escaping @Sendable (BeemioNode) async -> Void) {
+        guard let node, stage == .unlocked else { return }
+        let background = UIApplication.shared.beginBackgroundTask()
+        let previous = sceneChange
+        sceneChange = Task {
+            await previous?.value
+            await change(node)
+            UIApplication.shared.endBackgroundTask(background)
+        }
     }
 
     func recordActivity() {

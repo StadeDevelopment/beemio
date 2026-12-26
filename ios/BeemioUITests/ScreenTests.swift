@@ -48,7 +48,7 @@ final class ScreenTests: BeemioUITestCase {
         if open.waitForExistence(timeout: 5), open.isEnabled { open.tap() }
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["send"].isEnabled)
-        XCTAssertFalse(app.buttons["createBeam"].isEnabled)
+        XCTAssertTrue(app.buttons["createBeam"].isEnabled)
         app.buttons["Remove " + name].tap()
         XCTAssertTrue(app.staticTexts[name].waitForNonExistence(timeout: 5))
         reset()
@@ -89,14 +89,14 @@ final class ScreenTests: BeemioUITestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("setup.sh").path))
     }
 
-    func testTextAndLinkScreensStayClosedWithoutTor() throws {
+    func testTextNeedsARecipientAndLinksAreChecked() throws {
         startFresh()
         createIdentity()
         reveal(app.buttons["openText"])
         app.buttons["openText"].tap()
         let text = element("text")
         XCTAssertTrue(text.waitForExistence(timeout: 5))
-        XCTAssertTrue(element("offline").exists)
+        XCTAssertFalse(element("offline").exists)
         text.tap()
         text.typeText("hello")
         app.buttons["OK"].firstMatch.tap()
@@ -107,10 +107,12 @@ final class ScreenTests: BeemioUITestCase {
         app.buttons["openBeam"].tap()
         let link = element("beamLink")
         XCTAssertTrue(link.waitForExistence(timeout: 5))
-        XCTAssertTrue(element("offline").exists)
+        XCTAssertFalse(element("offline").exists)
         link.tap()
         link.typeText("BEEMIO:B1:AAAA")
-        XCTAssertFalse(app.buttons["connect"].isEnabled)
+        reveal(app.buttons["connect"])
+        app.buttons["connect"].tap()
+        XCTAssertTrue(app.staticTexts["That is not a Beemio beam link."].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         reset()
     }
@@ -137,7 +139,7 @@ final class ScreenTests: BeemioUITestCase {
         for screen in ["openText", "openBeam"] {
             reveal(app.buttons[screen])
             app.buttons[screen].tap()
-            XCTAssertTrue(element("offline").waitForExistence(timeout: 5))
+            XCTAssertTrue(element(screen == "openText" ? "text" : "beamLink").waitForExistence(timeout: 5))
             try audit(screen)
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }

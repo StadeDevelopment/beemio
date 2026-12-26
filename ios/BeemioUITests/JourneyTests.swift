@@ -3,7 +3,7 @@ import XCTest
 final class JourneyTests: BeemioUITestCase {
     func testIdentityPairingScreensAndLock() throws {
         startFresh()
-        XCTAssertTrue(app.staticTexts["This early iPhone version does not include Tor yet, so it cannot exchange files."].exists)
+        XCTAssertFalse(app.staticTexts["This early iPhone version does not include Tor yet, so it cannot exchange files."].exists)
         app.buttons["getStarted"].tap()
         enter(pin)
         enter(String(pin.reversed()) + "0")
@@ -11,13 +11,13 @@ final class JourneyTests: BeemioUITestCase {
         enter(pin)
         enter(pin)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 30))
-        XCTAssertTrue(element("offline").exists)
+        XCTAssertFalse(element("offline").exists)
         XCTAssertFalse(app.buttons["send"].isEnabled)
 
         tab(1)
         app.buttons["pairDevice"].tap()
         XCTAssertTrue(element("qr").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("offlineCode").exists)
+        XCTAssertFalse(element("offlineCode").exists)
         app.segmentedControls.buttons["Scan code"].tap()
         XCTAssertTrue(element("cameraMissing").waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["connect"].isEnabled)
@@ -56,9 +56,12 @@ final class JourneyTests: BeemioUITestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS ' test'")).firstMatch.waitForExistence(timeout: 5))
         tab(3)
         reveal(element("tor"))
-        XCTAssertTrue(element("tor").label.contains("Not included in this version"))
+        XCTAssertFalse(element("tor").label.contains("Not included in this version"))
         app.buttons["licenses"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stade Core'")).firstMatch.waitForExistence(timeout: 10))
+        let tor = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tor'")).firstMatch
+        reveal(tor)
+        XCTAssertTrue(tor.exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         reset()
     }

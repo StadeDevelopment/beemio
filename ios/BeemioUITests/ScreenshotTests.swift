@@ -30,7 +30,7 @@ final class ScreenshotTests: BeemioUITestCase {
         for (screen, name) in [("openText", "text"), ("openBeam", "open-link")] {
             reveal(app.buttons[screen])
             app.buttons[screen].tap()
-            XCTAssertTrue(element("offline").waitForExistence(timeout: 5))
+            XCTAssertTrue(element(screen == "openText" ? "text" : "beamLink").waitForExistence(timeout: 5))
             capture(prefix + name)
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }

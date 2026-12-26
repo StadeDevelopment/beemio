@@ -152,4 +152,27 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(phone.model.stage, .onboarding)
         await phone.cleanUp()
     }
+
+    func testBackgroundSuspendsTheTransportAndReturningResumesIt() async throws {
+        let transport = StagedTransport(LoopbackNetwork())
+        let phone = Phone(nil, transport: transport)
+        await phone.create("Test phone")
+        await transport.show(.starting(percent: 40))
+        try await phone.wait("progress") { phone.model.snapshot.connection == .starting(percent: 40) }
+        XCTAssertEqual(phone.model.torStatus, "Connecting to Tor… 40%")
+        await transport.show(.online)
+        try await phone.wait("ready") { phone.model.torStatus == "Ready" }
+        phone.model.autoLockSeconds = 60
+        phone.model.enterBackground()
+        try await phone.wait("suspension") { phone.model.snapshot.connection == .suspended }
+        phone.model.enterForeground()
+        try await phone.wait("return") { phone.model.snapshot.connection == .online }
+        await transport.show(.failed(.noNetwork))
+        try await phone.wait("failure") { phone.model.torStatus == "Tor could not connect" }
+        XCTAssertTrue(phone.model.isOnline)
+        await phone.cleanUp()
+        let calls = await transport.calls
+        XCTAssertEqual(calls.prefix(3), ["listen", "suspend", "resume"])
+        XCTAssertEqual(calls.last, "stop")
+    }
 }

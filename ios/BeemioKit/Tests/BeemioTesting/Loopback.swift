@@ -237,3 +237,57 @@ public final class MemoryDeviceKeys: DeviceKeyStore, @unchecked Sendable {
         lock.withLock { stored = nil }
     }
 }
+
+public actor StagedTransport: BeemioTransport {
+    public nonisolated let availability = TransportAvailability.ready
+    private let inner: LoopbackTransport
+    private var feeds = [AsyncStream<TransportState>.Continuation]()
+    private var latest = TransportState.off
+    public private(set) var calls = [String]()
+
+    public init(_ network: LoopbackNetwork) {
+        inner = LoopbackTransport(network)
+    }
+
+    public func show(_ state: TransportState) {
+        latest = state
+        feeds.forEach { $0.yield(state) }
+    }
+
+    public func states() async -> AsyncStream<TransportState> {
+        let (states, feed) = AsyncStream.makeStream(of: TransportState.self, bufferingPolicy: .bufferingNewest(1))
+        feeds.append(feed)
+        feed.yield(latest)
+        return states
+    }
+
+    public func listen(as identity: OnionIdentity) async throws -> AsyncStream<any Connection> {
+        calls.append("listen")
+        return try await inner.listen(as: identity)
+    }
+
+    public func dial(onionKey: Data) async throws -> any Connection { try await inner.dial(onionKey: onionKey) }
+
+    public func openPrivateService(authorizedClient: Data) async throws -> PrivateService {
+        try await inner.openPrivateService(authorizedClient: authorizedClient)
+    }
+
+    public func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection {
+        try await inner.dialPrivateService(onionKey: onionKey, authorization: authorization)
+    }
+
+    public func suspend() async {
+        calls.append("suspend")
+        show(.suspended)
+    }
+
+    public func resume() async {
+        calls.append("resume")
+        show(.online)
+    }
+
+    public func stop() async {
+        calls.append("stop")
+        await inner.stop()
+    }
+}

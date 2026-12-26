@@ -189,8 +189,15 @@
 "themeLight" = "Açık";
 "themeSystem" = "Sistem";
 "toPeer" = "Alıcı: %@";
+"torFailed" = "Tor bağlanamadı";
+"torFailedBody" = "Beemio denemeyi sürdürüyor. İnternet bağlantını denetle. Hiçbir şey başka bir yoldan gönderilmez.";
+"torFailedClock" = "Bu iPhone'un saati yanlış görünüyor, Tor ise doğru saate ihtiyaç duyar. Ayarlar'da otomatik tarih ve saati aç.";
 "torNotIncluded" = "Bu sürümde yok";
+"torOff" = "Beemio kilitliyken veya arka plandayken kapalı";
+"torPublishing" = "Bağlandı, bu iPhone ulaşılabilir hale getiriliyor…";
 "torReady" = "Hazır";
+"torStarting" = "Tor'a bağlanılıyor… %@";
+"torStartingBody" = "Bu iş bitince diğer cihazlar bu iPhone'a ulaşabilir. Aktarımlar o zamana kadar bekler.";
 "tryAgain" = "Tekrar dene";
 "turnOff" = "Kapalı";
 "turnOn" = "Açık";

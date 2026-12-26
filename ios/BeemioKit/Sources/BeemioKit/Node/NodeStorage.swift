@@ -10,8 +10,12 @@ struct NodeStorage: Sendable {
     let staging: ProtectedDirectory
     let outbox: ProtectedDirectory
     let received: ProtectedDirectory
+    private let tor: URL
+
+    static func torDirectory(in root: URL) -> URL { root.appendingPathComponent("tor", isDirectory: true) }
 
     init(root: URL) throws {
+        tor = Self.torDirectory(in: root)
         vault = try ProtectedDirectory(url: root.appendingPathComponent("vault", isDirectory: true))
         staging = try ProtectedDirectory(url: root.appendingPathComponent("staging", isDirectory: true))
         outbox = try ProtectedDirectory(url: root.appendingPathComponent("outbox", isDirectory: true))
@@ -43,6 +47,7 @@ struct NodeStorage: Sendable {
     }
 
     func eraseEverything() {
+        try? FileManager.default.removeItem(at: tor)
         for directory in [staging, outbox, received] {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.url.path)) ?? [] {
                 try? FileManager.default.removeItem(at: directory.file(name))

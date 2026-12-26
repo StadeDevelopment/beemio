@@ -48,8 +48,8 @@ struct SettingsScreen: View {
 
                 StadeSectionLabel(model.strings(.sectionNetwork))
                 StadeRow(
-                    title: "Tor", subtitle: model.strings(model.isOnline ? .torReady : .torNotIncluded),
-                    systemImage: model.isOnline ? "network" : "network.slash"
+                    title: "Tor", subtitle: model.torStatus,
+                    systemImage: model.isOnline && model.snapshot.connection == .online ? "network" : "network.slash"
                 )
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("tor")

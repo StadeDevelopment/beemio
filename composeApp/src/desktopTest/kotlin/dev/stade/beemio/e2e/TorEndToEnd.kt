@@ -201,6 +201,10 @@ private suspend fun phonePeer(root: File) {
         await("phone offer", 600_000) { mac.state.incomingOffer != null }
         mac.service.answerOffer(true)
         await("file from phone", 600_000) { File(mac.downloads, "from-phone.bin").isFile }
+        await("incoming transfer recorded", 120_000) {
+            mac.state.transfers.firstOrNull { it.direction == TransferDirection.Incoming }?.status == TransferStatus.Done
+        }
+        delay(10_000)
         log("phone -> mac received ${File(mac.downloads, "from-phone.bin").length()} bytes: PASS")
     } finally {
         mac.service.close()

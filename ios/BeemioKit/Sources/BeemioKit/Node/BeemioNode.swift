@@ -39,6 +39,7 @@ public actor BeemioNode {
     private var inbound = Set<UUID>()
     private var recentInbound = [Int64]()
     private var listener: Task<Void, Never>?
+    private var stateFollower: Task<Void, Never>?
     private var ringLoop: Task<Void, Never>?
     private var pairing: Task<Void, Never>?
     private var pairingAnswer: Question<Bool>?
@@ -118,6 +119,16 @@ public actor BeemioNode {
         await closing.value
     }
 
+    public func suspend() async {
+        guard session != nil else { return }
+        await transport.suspend()
+    }
+
+    public func resume() async {
+        guard session != nil else { return }
+        await transport.resume()
+    }
+
     private func close() async {
         await session?.journal.beginSuspension()
         vault.lock()
@@ -126,6 +137,8 @@ public actor BeemioNode {
         offerAnswer?.answer(false)
         listener?.cancel()
         listener = nil
+        stateFollower?.cancel()
+        stateFollower = nil
         ringLoop?.cancel()
         ringLoop = nil
         await transport.stop()
@@ -378,13 +391,33 @@ public actor BeemioNode {
         snapshot = NodeSnapshot()
         snapshot.transport = transport.availability
         publishSession()
-        guard transport.availability == .ready, let stream = try? await transport.listen(as: state.onion) else { return }
-        guard session != nil else { return }
+        guard transport.availability == .ready else { return }
+        await followTransport()
+        guard session != nil, let stream = try? await transport.listen(as: state.onion) else { return }
+        guard session != nil else { return await transport.stop() }
         listener = Task { [weak self] in
             for await connection in stream { await self?.accept(connection) }
         }
         startRingLoop()
         state.outgoing.forEach(resumeSending)
+    }
+
+    private func followTransport() async {
+        let states = await transport.states()
+        guard session != nil else { return }
+        stateFollower?.cancel()
+        stateFollower = Task { [weak self] in
+            for await state in states {
+                guard !Task.isCancelled else { return }
+                await self?.show(state)
+            }
+        }
+    }
+
+    private func show(_ state: TransportState) {
+        guard session != nil, snapshot.connection != state else { return }
+        snapshot.connection = state
+        publish()
     }
 
     private func startRingLoop() {

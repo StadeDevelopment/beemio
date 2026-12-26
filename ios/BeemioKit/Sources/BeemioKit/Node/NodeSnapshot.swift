@@ -157,6 +157,7 @@ public struct NodeSnapshot: Equatable, Sendable {
     public var beamOpening: BeamOpening?
     public var texts = [ReceivedText]()
     public var transport = TransportAvailability.notIncluded
+    public var connection = TransportState.off
     public var wasRemovedFromRing = false
     public var hasDuressPin = false
     public var hasBiometric = false

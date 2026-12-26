@@ -450,7 +450,7 @@
 		};
 		4245454D490000000000005B = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../../apple-shared";
+			relativePath = "../../apple-shared-tor";
 		};
 		4245454D4900000000000064 = {
 			isa = XCSwiftPackageProductDependency;

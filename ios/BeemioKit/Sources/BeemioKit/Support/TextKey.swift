@@ -115,7 +115,6 @@ public enum TextKey: String, CaseIterable, Sendable {
     case ok
     case openSettings
     case operationFailed
-    case storageFailed
     case ownCode
     case pairConnecting
     case pairDeclined
@@ -172,6 +171,7 @@ public enum TextKey: String, CaseIterable, Sendable {
     case statusResuming
     case statusTransferring
     case statusWaiting
+    case storageFailed
     case storageUnavailable
     case syncedTag
     case tabActivity
@@ -187,8 +187,15 @@ public enum TextKey: String, CaseIterable, Sendable {
     case themeLight
     case themeSystem
     case toPeer
+    case torFailed
+    case torFailedBody
+    case torFailedClock
     case torNotIncluded
+    case torOff
+    case torPublishing
     case torReady
+    case torStarting
+    case torStartingBody
     case tryAgain
     case turnOff
     case turnOn

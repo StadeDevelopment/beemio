@@ -189,8 +189,15 @@
 "themeLight" = "Light";
 "themeSystem" = "System";
 "toPeer" = "To %@";
+"torFailed" = "Tor could not connect";
+"torFailedBody" = "Beemio keeps trying. Check your internet connection. Nothing is sent by any other route.";
+"torFailedClock" = "The clock on this iPhone looks wrong, and Tor needs the right time. Turn on automatic date and time in Settings.";
 "torNotIncluded" = "Not included in this version";
+"torOff" = "Off while Beemio is locked or in the background";
+"torPublishing" = "Connected, making this iPhone reachable…";
 "torReady" = "Ready";
+"torStarting" = "Connecting to Tor… %@";
+"torStartingBody" = "Other devices can reach this iPhone when this is finished. Transfers wait until then.";
 "tryAgain" = "Try again";
 "turnOff" = "Off";
 "turnOn" = "On";
