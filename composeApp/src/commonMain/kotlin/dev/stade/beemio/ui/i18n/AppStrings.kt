@@ -263,6 +263,7 @@ data class MoreStrings(
     val textTooLong: String,
     val incomingText: (String) -> String,
     val storageFailed: String,
+    val changesNotSaved: String,
 )
 
 val EnglishMore = MoreStrings(
@@ -289,6 +290,7 @@ val EnglishMore = MoreStrings(
     textTooLong = "Only the first 16,000 characters are sent",
     incomingText = { "$it sent you text" },
     storageFailed = "Beemio could not use this device's storage. Free up some space and try again. Nothing was deleted.",
+    changesNotSaved = "Your last change could not be saved. Free up some space on this device. Beemio keeps trying until you lock or close it; after that the change is lost.",
 )
 
 val TurkishMore = MoreStrings(
@@ -315,6 +317,7 @@ val TurkishMore = MoreStrings(
     textTooLong = "Yalnızca ilk 16.000 karakter gönderilir",
     incomingText = { "$it cihazından metin geldi" },
     storageFailed = "Beemio bu cihazın depolamasını kullanamadı. Biraz yer açıp yeniden dene. Hiçbir şey silinmedi.",
+    changesNotSaved = "Son değişikliğin kaydedilemedi. Bu cihazda biraz yer aç. Beemio, kilitleyene veya kapatana kadar yeniden dener; sonrasında değişiklik kaybolur.",
 )
 
 val EnglishStrings = AppStrings(

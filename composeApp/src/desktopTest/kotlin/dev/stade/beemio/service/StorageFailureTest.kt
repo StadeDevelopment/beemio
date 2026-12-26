@@ -98,6 +98,32 @@ class StorageFailureTest {
     }
 
     @Test
+    fun changesMadeOnAFullDiskAreReportedAndSavedLater() = runBlocking<Unit>(Dispatchers.Default) {
+        val a = LoopbackNode("Sender", root, registry)
+        val b = LoopbackNode("Receiver", root, registry)
+        try {
+            a.setUp()
+            b.setUp()
+            introduce(a, b)
+            assertTrue(a.dir.setWritable(false))
+            a.service.renameDevice("Renamed")
+            a.service.removePeer(a.state.peers.first().key)
+            a.service.reach("both changes") { a.state.peers.isEmpty() && a.state.deviceLabel == "Renamed" }
+            a.service.reach("a warning") { a.state.hasUnsavedChanges }
+            assertTrue(a.dir.setWritable(true))
+            a.service.reach("a later save") { !a.state.hasUnsavedChanges }
+            a.service.lockNow()
+            a.unlock()
+            assertEquals("Renamed", a.state.deviceLabel)
+            assertTrue(a.state.peers.isEmpty())
+        } finally {
+            a.dir.setWritable(true)
+            a.service.close()
+            b.service.close()
+        }
+    }
+
+    @Test
     fun lockingWhileSavingNeverDamagesThePairings() = runBlocking<Unit>(Dispatchers.Default) {
         val a = LoopbackNode("Sender", root, registry)
         val b = LoopbackNode("Receiver", root, registry)
