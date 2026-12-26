@@ -90,7 +90,6 @@ private class FakeController(s: BeemUiState) : BeemController {
     override fun renameDevice(label: String) {}
     override fun syncNow() {}
     override fun answerOffer(accept: Boolean) {}
-    override fun setAskOwnDevices(enabled: Boolean) {}
     override fun setBridges(config: String) {}
 }
 

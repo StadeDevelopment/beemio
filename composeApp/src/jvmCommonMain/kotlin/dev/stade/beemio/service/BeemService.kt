@@ -118,7 +118,6 @@ import java.util.concurrent.atomic.AtomicLong
 
 private const val INVITE_TTL_SEC = 600L
 private const val PROMPT_TIMEOUT_MS = 5 * 60_000L
-private const val KV_ASK_OWN = "receive.askOwnDevices"
 private const val CLOCK_TOLERANCE_MS = 60_000L
 private const val AUTO_LOCK_CHECK_MS = 15_000L
 private const val AUTO_LOCK_MIN_CHECK_MS = 250L
@@ -225,7 +224,6 @@ class BeemService(
         lockoutUntilMillis = vault.lockoutUntilMillis(),
         security = securityUi(),
         downloadDir = received.displayLocation,
-        askOwnDevices = kv.read(KV_ASK_OWN) == "1",
         update = UpdateUi(autoCheck = kv.read(KV_UPDATE_AUTO) == "1"),
         lanBoost = kv.read(KV_LAN_BOOST) == "1",
         bridges = settings.torBridges()
@@ -1500,7 +1498,7 @@ class BeemService(
                 val ch = SecureChannel.initiate(conn, crypto, pq, me, HandshakeMode.Beam, link.psk, link.senderFingerprint)
                 channel = ch
                 _state.update { it.copy(beamOpen = BeamOpenStatus.Connected) }
-                receiveOver(ch, BEAM_LABEL, ch.peer.beemId(crypto), ask = true, first = null)
+                receiveOver(ch, BEAM_LABEL, ch.peer.beemId(crypto), first = null)
                 _state.update { it.copy(beamOpen = null) }
             } catch (e: Throwable) {
                 val reason = if (e is PeerUnreachableException) "unreachable" else e.message ?: "error"
@@ -1627,13 +1625,12 @@ class BeemService(
     }
 
     private suspend fun receiveFrom(channel: SecureChannel, peer: Peer, first: ByteArray, viaLan: Boolean) =
-        receiveOver(channel, peer.label, peer.identity.beemId(crypto), ask = true, first = first, resumable = true, viaLan = viaLan)
+        receiveOver(channel, peer.label, peer.identity.beemId(crypto), first = first, resumable = true, viaLan = viaLan)
 
     private suspend fun receiveOver(
         channel: SecureChannel,
         peerLabel: String,
         peerId: String,
-        ask: Boolean,
         first: ByteArray?,
         resumable: Boolean = false,
         viaLan: Boolean = false
@@ -1671,7 +1668,7 @@ class BeemService(
                             if (offer.resumed) TransferStatus.Transferring else TransferStatus.Waiting, offer.entries.first().displayPath)
                     )
                     val all = offer.entries.map { it.index }.toSet()
-                    if (!ask || offer.resumed) return@receive OfferDecision.Accept(all)
+                    if (offer.resumed) return@receive OfferDecision.Accept(all)
                     promptLock.withLock {
                         val answer = CompletableDeferred<Boolean>()
                         pendingOffer = answer
@@ -1745,11 +1742,6 @@ class BeemService(
             resumeCache.refuse(row.cacheKey)
             if (resumeRows.remove(key, row)) updateTransfer(id) { it.copy(status = TransferStatus.Cancelled) } else cancelTransfer(id)
         }
-    }
-
-    override fun setAskOwnDevices(enabled: Boolean) {
-        kv.write(KV_ASK_OWN, if (enabled) "1" else "0")
-        _state.update { it.copy(askOwnDevices = enabled) }
     }
 
     override fun setBridges(config: String) {

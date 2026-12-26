@@ -133,7 +133,6 @@ data class BeemUiState(
     val pairingStatus: PairingStatus? = null,
     val incomingOffer: OfferUi? = null,
     val downloadDir: String = "",
-    val askOwnDevices: Boolean = false,
     val shareSerial: Long = 0,
     val sharedText: String? = null,
     val incomingTexts: List<IncomingTextUi> = emptyList(),
@@ -194,6 +193,5 @@ interface BeemController {
 
     fun answerOffer(accept: Boolean)
 
-    fun setAskOwnDevices(enabled: Boolean)
     fun setBridges(config: String)
 }
