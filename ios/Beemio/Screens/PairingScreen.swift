@@ -4,60 +4,117 @@ import StadeUI
 import SwiftUI
 
 struct PairingScreen: View {
-    private enum Mode {
-        case show
-        case enter
+    @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
+    @State private var showsCode = true
+    @State private var kind: PairKind
+    let onDone: () -> Void
+
+    init(initialKind: PairKind, onDone: @escaping () -> Void) {
+        _kind = State(initialValue: initialKind)
+        self.onDone = onDone
     }
 
-    @Environment(AppModel.self) private var model
-    @State private var mode = Mode.show
-    let kind: PairKind
-
     var body: some View {
-        Screen {
-            Picker(model.strings(.pairNow), selection: $mode) {
-                Text(model.strings(.showCode)).tag(Mode.show)
-                Text(model.strings(.enterCode)).tag(Mode.enter)
-            }
-            .pickerStyle(.segmented)
-            .padding(.vertical, 12)
-            status
-            switch mode {
-            case .show: ShowCodeView(kind: kind)
-            case .enter: EnterCodeView()
+        Page(bottom: 8) {
+            CircleBackButton(action: onDone).padding(.leading, 16).padding(.top, 12)
+            ScreenTitle(model.strings(kind == .ownDevice ? .pairDevice : .addContact))
+            SegmentedRow(first: model.strings(.showCode), second: model.strings(.enterCode), isFirst: $showsCode)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+            switch model.snapshot.pairing {
+            case nil:
+                if showsCode {
+                    ShowCodeCard(kind: kind)
+                    Button(model.strings(kind == .ownDevice ? .pairPersonToggle : .pairOwnToggle)) {
+                        kind = kind == .ownDevice ? .contact : .ownDevice
+                    }
+                    .buttonStyle(.plainAction(palette.onSurfaceVariant))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("pairToggle")
+                } else {
+                    EnterCodeCard()
+                }
+            case .connecting: connecting
+            case .paired(let label):
+                CardSurface {
+                    Text(model.strings(.pairSuccess, label))
+                        .typography(.titleMedium)
+                        .foregroundStyle(BeemColor.online)
+                        .padding(.vertical, 8)
+                        .accessibilityIdentifier("paired")
+                }
+            case .failed(let problem): failed(problem)
             }
         }
-        .navigationTitle(model.strings(kind == .ownDevice ? .pairDevice : .addContact))
-        .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: mode) { clear() }
+        .modifier(EdgeBack(action: onDone))
+        .task(id: model.snapshot.pairing) {
+            guard case .paired = model.snapshot.pairing, (try? await Task.sleep(for: .milliseconds(1400))) != nil else { return }
+            onDone()
+        }
         .onDisappear {
             clear()
             Task { await model.perform { await $0.dropInvite() } }
         }
     }
 
-    @ViewBuilder private var status: some View {
-        switch model.snapshot.pairing {
-        case nil: EmptyView()
-        case .connecting:
-            HStack(spacing: 12) {
-                ProgressView()
-                Text(model.strings(.pairConnecting))
-                Spacer()
-                TextButton(title: model.strings(.cancel)) { Task { await model.perform { await $0.cancelPairing() } } }
+    private var connecting: some View {
+        CardSurface {
+            HStack(spacing: 0) {
+                BusyRow(text: model.strings(.pairConnecting))
+                Button(model.strings(.cancel)) { Task { await model.perform { await $0.cancelPairing() } } }
+                    .buttonStyle(.plainAction(palette.onSurfaceVariant))
+                    .accessibilityIdentifier("cancelPairing")
             }
-            .padding(12)
-        case .paired(let label):
-            Label(model.strings(.pairSuccess, label), systemImage: "checkmark.circle.fill")
-                .padding(12)
-                .accessibilityIdentifier("paired")
-        case .failed(let problem):
-            ErrorText(text: model.strings(problem.text)).padding(12)
+        }
+    }
+
+    private func failed(_ problem: PairingProblem) -> some View {
+        CardSurface {
+            ErrorText(text: model.strings(problem.text), style: .bodyLarge)
+            Button(model.strings(.back), action: clear).buttonStyle(.plainAction).accessibilityIdentifier("pairAgain")
         }
     }
 
     private func clear() {
         Task { await model.perform { await $0.clearPairingStatus() } }
+    }
+}
+
+private struct SegmentedRow: View {
+    @Environment(\.stadePalette) private var palette
+    let first: String
+    let second: String
+    @Binding var isFirst: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            segment(first, isSelected: isFirst, identifier: "showCode") { isFirst = true }
+            Rectangle().fill(palette.outline.color).frame(width: 1)
+            segment(second, isSelected: !isFirst, identifier: "enterCode") { isFirst = false }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .clipShape(Capsule())
+        .overlay { Capsule().strokeBorder(palette.outline.color, lineWidth: 1) }
+    }
+
+    private func segment(_ title: String, isSelected: Bool, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if isSelected { Icon(.check, size: 18) }
+                Text(title).typography(.labelLarge).multilineTextAlignment(.center)
+            }
+            .foregroundStyle((isSelected ? palette.onSecondaryContainer : palette.onBackground).color)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity)
+            .background(isSelected ? palette.secondaryContainer.color : .clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -68,8 +125,7 @@ extension PairingProblem {
         case .beamLink: .beamLinkElsewhere
         case .expiredCode: .expiredCode
         case .ownCode: .ownCode
-        case .transportMissing: .offlinePairing
-        case .unreachable: .pairUnreachable
+        case .transportMissing, .unreachable: .pairUnreachable
         case .declined: .pairDeclined
         case .timedOut: .pairTimedOut
         case .removedDevice: .pairRemovedDevice
@@ -78,45 +134,53 @@ extension PairingProblem {
     }
 }
 
-private struct ShowCodeView: View {
+private struct ShowCodeCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
     let kind: PairKind
 
     var body: some View {
-        VStack(spacing: 16) {
-            if !model.isOnline {
-                Notice(title: model.strings(.offlineTitle), message: model.strings(.offlineCodeBody)).accessibilityIdentifier("offlineCode")
-            } else {
-                OfflineNotice()
-            }
-            if let invite = model.snapshot.invite, invite.kind == kind {
+        CardSurface {
+            if model.snapshot.connection == .online, let invite = model.snapshot.invite, invite.kind == kind {
+                Text(model.strings(.showCodeHint)).typography(.bodyMedium).foregroundStyle(palette.onSurfaceVariant.color)
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     if invite.expiresAt > context.date {
-                        VStack(spacing: 16) {
+                        VStack(spacing: 8) {
                             CodeImage(text: invite.code)
                                 .accessibilityLabel(model.strings(.codeField))
                                 .accessibilityIdentifier("qr")
-                            Text(model.strings(.expiresIn, model.remaining(until: invite.expiresAt, at: context.date)))
-                                .monospacedDigit()
+                                .frame(maxWidth: .infinity)
+                            CodeRow(expiresAt: invite.expiresAt, now: context.date) { model.copy(invite.code, expiresAfter: 120) }
                         }
+                        .padding(.top, 12)
                     } else {
-                        ErrorText(text: model.strings(.expiredCode))
-                        Button(model.strings(.showCode), action: create).buttonStyle(StadeFilledButtonStyle())
+                        VStack(alignment: .leading, spacing: 8) {
+                            ErrorText(text: model.strings(.expiredCode))
+                            Button(model.strings(.showCode)) { Task { await create() } }
+                                .buttonStyle(.plainAction)
+                                .accessibilityIdentifier("renewCode")
+                        }
+                        .padding(.top, 12)
                     }
                 }
-                Text(model.strings(.showCodeHint)).multilineTextAlignment(.center).modifier(QuietText())
-                Button(model.strings(.copy)) { model.copy(invite.code, expiresAfter: 120) }
-                    .buttonStyle(StadeFilledButtonStyle(.tonal))
-                    .accessibilityIdentifier("copyCode")
-            } else if model.snapshot.pairing == nil {
-                ProgressView().accessibilityLabel(model.strings(.loading)).onAppear(perform: create)
+            } else {
+                BusyRow(text: model.strings(.waitingForTor)).accessibilityIdentifier("waitingForTor")
             }
         }
-        .frame(maxWidth: .infinity)
+        .task(id: Need(kind: kind, isOnline: model.snapshot.connection == .online)) {
+            guard model.snapshot.connection == .online, model.snapshot.pairing == nil else { return }
+            if let invite = model.snapshot.invite, invite.kind == kind, invite.expiresAt > .now { return }
+            await create()
+        }
     }
 
-    private func create() {
-        Task { await model.perform { try await $0.createInvite(kind) } }
+    private struct Need: Equatable {
+        let kind: PairKind
+        let isOnline: Bool
+    }
+
+    private func create() async {
+        await model.perform { try await $0.createInvite(kind) }
     }
 }
 
@@ -129,8 +193,8 @@ struct CodeImage: View {
                 .interpolation(.none)
                 .resizable()
                 .scaledToFit()
-                .padding(16)
-                .background(.white, in: RoundedRectangle(cornerRadius: StadeRadius.large, style: .continuous))
+                .padding(24)
+                .background(.white, in: RoundedRectangle(cornerRadius: 20))
                 .frame(maxWidth: 300)
                 .accessibilityElement()
         }
@@ -145,18 +209,32 @@ struct CodeImage: View {
     }
 }
 
-private struct EnterCodeView: View {
+private struct EnterCodeCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
     @State private var code = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(model.strings(.enterCodeHint)).modifier(QuietText())
-            CodeScanner { scanned in connect(scanned) }
-            CodeEntry(
-                code: $code, label: model.strings(.codeField), action: model.strings(.connect), identifier: "code",
-                isEnabled: model.snapshot.pairing != .connecting
-            ) { connect($0) }
+        CardSurface {
+            HStack(spacing: 8) {
+                Text(model.strings(.enterCodeHint))
+                    .typography(.bodyMedium)
+                    .foregroundStyle(palette.onSurfaceVariant.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                PasteAction { code = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            }
+            CodeScanner(onCode: connect).padding(.top, 8)
+            OutlinedField(
+                title: model.strings(.codeField),
+                text: Binding { code } set: { code = $0.trimmingCharacters(in: .whitespacesAndNewlines) },
+                identifier: "code", lines: 2...6, isCode: true
+            )
+            .padding(.top, 8)
+            Button(model.strings(.connect)) { connect(code) }
+                .buttonStyle(.capsule(fills: true))
+                .disabled(code.isEmpty)
+                .padding(.top, 8)
+                .accessibilityIdentifier("connect")
         }
     }
 

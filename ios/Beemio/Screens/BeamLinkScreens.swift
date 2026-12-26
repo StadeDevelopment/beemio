@@ -2,148 +2,160 @@ import BeemioKit
 import StadeUI
 import SwiftUI
 
-struct BeamLinkCard: View {
+struct BeamCreateCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
     @State private var lifetime = BeamLifetime.oneHour
 
     var body: some View {
-        Card {
-            Text(model.strings(.beamTitle)).font(StadeFont.titleMedium).accessibilityAddTraits(.isHeader)
-            if let beam = model.snapshot.beam {
-                BeamStatusView(beam: beam)
-            } else {
-                Text(model.strings(.beamBody)).font(StadeFont.bodySmall)
-                Picker(model.strings(.beamLifetime), selection: $lifetime) {
-                    ForEach(BeamLifetime.allCases, id: \.self) { Text(model.name(of: $0)).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("beamLifetime")
-                Button(model.strings(.beamCreate)) { Task { await model.createBeam(lifetime) } }
-                    .buttonStyle(StadeFilledButtonStyle(.tonal))
-                    .disabled(!model.isOnline || model.selection.isEmpty)
-                    .accessibilityIdentifier("createBeam")
+        CardSurface {
+            Text(model.strings(.beamTitle)).typography(.titleMedium)
+            Text(model.strings(.beamBody)).typography(.bodySmall).foregroundStyle(palette.onSurfaceVariant.color)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { chips }
+                VStack(alignment: .leading, spacing: 0) { chips }
             }
+            .padding(.top, 10)
+            Button(model.strings(.beamCreate)) { Task { await model.createBeam(lifetime) } }
+                .buttonStyle(.capsule(.secondary))
+                .disabled(!model.canSend)
+                .padding(.top, 10)
+                .accessibilityIdentifier("createBeam")
+        }
+    }
+
+    private var chips: some View {
+        ForEach(BeamLifetime.allCases, id: \.self) { option in
+            let isSelected = option == lifetime
+            let shape = RoundedRectangle(cornerRadius: 8)
+            Button { lifetime = option } label: {
+                Text(model.strings(option.title))
+                    .typography(.labelLarge)
+                    .foregroundStyle((isSelected ? palette.onSecondaryContainer : palette.onSurfaceVariant).color)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 32)
+                    .background(isSelected ? palette.secondaryContainer.color : .clear, in: shape)
+                    .overlay { if !isSelected { shape.strokeBorder(palette.outlineVariant.color, lineWidth: 1) } }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityIdentifier("lifetime-\(option.rawValue)")
         }
     }
 }
 
-private struct BeamStatusView: View {
+private extension BeamLifetime {
+    var title: TextKey {
+        switch self {
+        case .tenMinutes: .beamTenMinutes
+        case .oneHour: .beamOneHour
+        case .oneDay: .beamOneDay
+        }
+    }
+}
+
+struct BeamStatusCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.stadePalette) private var palette
     let beam: BeamSummary
 
     var body: some View {
-        Text(model.filesSummary(beam.fileCount, beam.totalBytes)).font(StadeFont.bodySmall).foregroundStyle(palette.onSurfaceVariant.color)
-        if let code = beam.code {
-            if beam.needsRetry { ErrorText(text: model.strings(.beamRetry)) }
-            Text(model.strings(.beamReadyHint))
+        CardSurface {
+            Text(model.strings(.beamTitle)).typography(.titleMedium)
+            Text(model.size(beam.totalBytes) + " · \(beam.fileCount)").typography(.bodySmall).foregroundStyle(palette.onSurfaceVariant.color)
+            status.padding(.top, 12)
+            Button(model.strings(beam.phase.isActive ? .cancel : .close)) {
+                Task { await model.perform { beam.phase.isActive ? await $0.cancelBeam() : await $0.dismissBeam() } }
+            }
+            .buttonStyle(.capsule(.secondary))
+            .padding(.top, 12)
+            .accessibilityIdentifier(beam.phase.isActive ? "cancelBeam" : "closeBeam")
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch beam.phase {
+        case .preparing: BusyRow(text: model.strings(.beamPreparing))
+        case .ready: if let code = beam.code { ready(code) }
+        case .sending: BusyRow(text: model.strings(.beamSending))
+        case .done: Text(model.strings(.beamDone)).typography(.bodyLarge).foregroundStyle(BeemColor.online)
+        case .expired: Text(model.strings(.beamExpired)).typography(.bodyLarge)
+        case .cancelled: Text(model.strings(.beamCancelled)).typography(.bodyLarge)
+        case .failed: ErrorText(text: model.strings(.beamFailed), style: .bodyLarge)
+        }
+    }
+
+    private func ready(_ code: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if beam.needsRetry {
+                Text(model.strings(.beamRetry)).typography(.bodyMedium).foregroundStyle(BeemColor.warning)
+            }
+            Text(model.strings(.beamReadyHint)).typography(.bodyMedium)
             CodeImage(text: code)
                 .accessibilityLabel(model.strings(.beamField))
-                .accessibilityIdentifier("beamCode")
+                .accessibilityIdentifier("beamQr")
                 .frame(maxWidth: .infinity)
+                .padding(.top, 4)
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text(model.strings(.expiresIn, model.remaining(until: beam.expiresAt, at: context.date))).monospacedDigit()
+                CodeRow(expiresAt: beam.expiresAt, now: context.date) { model.copy(code, expiresAfter: 120) }
             }
-            Notice(title: model.strings(.beamCareTitle), message: model.strings(.beamShareWarning))
-            Button(model.strings(.copy)) { model.copy(code, expiresAfter: 120) }
-                .buttonStyle(StadeFilledButtonStyle(.tonal))
-                .accessibilityIdentifier("copyBeam")
-        } else {
-            HStack(spacing: 12) {
-                if beam.phase.isActive { ProgressView() }
-                Text(model.strings(beam.phase.text))
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("beamStatus")
-        }
-        if beam.phase.isActive {
-            Button(model.strings(.cancel)) { Task { await model.perform { await $0.cancelBeam() } } }
-                .buttonStyle(StadeFilledButtonStyle(.tonal))
-                .accessibilityIdentifier("cancelBeam")
-        } else {
-            Button(model.strings(.close)) { Task { await model.perform { await $0.dismissBeam() } } }
-                .buttonStyle(StadeFilledButtonStyle(.tonal))
-                .accessibilityIdentifier("dismissBeam")
+            WarningRow(text: model.strings(.beamShareWarning))
         }
     }
 }
 
-struct OpenBeamScreen: View {
+struct OpenBeamDialog: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.stadePalette) private var palette
     @State private var code = ""
+    let onClose: () -> Void
 
     var body: some View {
-        Screen {
-            OfflineNotice()
-            VStack(alignment: .leading, spacing: 16) {
-                Text(model.strings(.beamOpenHint)).modifier(QuietText())
-                switch model.snapshot.beamOpening {
-                case .connecting, .connected:
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text(model.strings(.beamConnecting))
-                        Spacer()
-                        TextButton(title: model.strings(.cancel)) { Task { await model.perform { await $0.cancelBeamOpening() } } }
-                    }
-                case .failed(let problem):
-                    ErrorText(text: model.strings(problem.text))
-                    entry
-                case nil: entry
+        let isConnecting = model.snapshot.beamOpening == .connecting
+        DialogCard(title: model.strings(.beamOpenTitle)) {
+            if isConnecting {
+                BusyRow(text: model.strings(.beamConnecting))
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(model.strings(.beamOpenHint)).typography(.bodySmall)
+                    CodeScanner(onCode: open)
+                    OutlinedField(title: model.strings(.beamField), text: $code, identifier: "beamLink", lines: 2...4, isCode: true)
+                    if case .failed(let problem) = model.snapshot.beamOpening { ErrorText(text: model.strings(problem.text), style: .bodySmall) }
                 }
             }
-            .padding(.top, 8)
+        } actions: {
+            if isConnecting {
+                Button(model.strings(.cancel)) { Task { await model.perform { await $0.cancelBeamOpening() } } }
+                    .buttonStyle(.plainAction)
+                    .accessibilityIdentifier("cancelOpening")
+            } else {
+                Button(model.strings(.cancel), action: onClose).buttonStyle(.plainAction).accessibilityIdentifier("dialogCancel")
+                Button(model.strings(.connect)) { open(code) }
+                    .buttonStyle(.plainAction)
+                    .disabled(trimmed(code).isEmpty)
+                    .accessibilityIdentifier("connect")
+            }
         }
-        .navigationTitle(model.strings(.beamOpen))
-        .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: model.snapshot.beamOpening) { old, new in
-            if new == .connected || (old == .connected && new == nil) { dismiss() }
-        }
-        .onDisappear { Task { await model.perform { await $0.clearBeamOpening() } } }
     }
 
-    @ViewBuilder private var entry: some View {
-        if model.isOnline { CodeScanner { open($0) } }
-        CodeEntry(
-            code: $code, label: model.strings(.beamField), action: model.strings(.connect), identifier: "beamLink", isEnabled: model.isOnline
-        ) { open($0) }
-    }
+    private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func open(_ text: String) {
-        Task { await model.perform { try await $0.openBeam(code: text) } }
+        let link = trimmed(text)
+        Task { await model.perform { try await $0.openBeam(code: link) } }
     }
 }
 
-extension BeamPhase {
-    var text: TextKey {
-        switch self {
-        case .preparing: .beamPreparing
-        case .ready: .beamReadyHint
-        case .sending: .beamSending
-        case .done: .beamDone
-        case .expired: .beamExpired
-        case .cancelled: .beamCancelled
-        case .failed: .beamFailed
-        }
-    }
-}
-
-extension BeamProblem {
+private extension BeamProblem {
     var text: TextKey {
         switch self {
         case .invalidLink: .beamInvalid
         case .pairingCode: .beamIsPairingCode
         case .expiredLink: .beamLinkExpired
-        case .transportMissing: .offlineBody
-        case .unreachable: .beamUnreachable
+        case .transportMissing, .unreachable: .beamUnreachable
         case .rejected: .beamRejected
         }
-    }
-}
-
-extension AppModel {
-    func name(of lifetime: BeamLifetime) -> String {
-        Duration.seconds(lifetime.rawValue)
-            .formatted(.units(allowed: [lifetime == .tenMinutes ? .minutes : .hours], width: .abbreviated).locale(language.locale))
     }
 }

@@ -6,7 +6,6 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.isSceneCaptured) private var isCaptured
     @Environment(\.stadePalette) private var palette
-    @State private var confirmsReset = false
 
     var body: some View {
         ZStack {
@@ -15,44 +14,28 @@ struct RootView: View {
             if isCaptured { captureCover }
         }
         .tint(palette.primary.color)
-        .font(StadeFont.body)
+        .typography(.bodyLarge)
         .foregroundStyle(palette.onBackground.color)
         .sensoryFeedback(.success, trigger: model.copies)
         .sensoryFeedback(trigger: model.stage) { _, stage in stage == .unlocked ? .success : nil }
         .sensoryFeedback(trigger: model.unlockProblem) { _, problem in problem == nil ? nil : .error }
-        .alert(
-            model.failure.map { model.strings($0) } ?? "",
-            isPresented: Binding { model.failure != nil } set: { if !$0 { model.failure = nil } }
-        ) {
-            Button(model.strings(.ok), role: .cancel) {}
-        }
     }
 
     @ViewBuilder private var stage: some View {
         switch model.stage {
-        case .loading: ProgressView().accessibilityLabel(model.strings(.loading))
+        case .loading: Spinner().accessibilityHidden(false).accessibilityLabel(model.strings(.loading))
         case .onboarding: OnboardingScreen()
         case .locked: LockScreen()
         case .unlocked: HomeView()
-        case .damaged:
-            VStack {
-                StadeEmptyState(systemImage: "exclamationmark.lock.fill", title: model.strings(.damagedTitle), message: model.strings(.damagedBody))
-                ResetButton(confirms: $confirmsReset)
-            }
-            .frame(maxWidth: 480)
-        case .unavailable:
-            VStack {
-                StadeEmptyState(systemImage: "externaldrive.badge.xmark", title: model.strings(.damagedTitle), message: model.strings(.storageUnavailable))
-                Button(model.strings(.tryAgain)) { Task { await model.open() } }.buttonStyle(StadeFilledButtonStyle()).padding(24)
-            }
-            .frame(maxWidth: 480)
+        case .damaged: BlockedScreen(message: model.strings(.damagedBody), offersReset: true)
+        case .unavailable: BlockedScreen(message: model.strings(.storageUnavailable), offersReset: false)
         }
     }
 
     private var captureCover: some View {
         ZStack {
             StadePrivacyCover(mark: BeemioMark.shape)
-            Text(model.strings(.screenCaptured)).padding(.top, 180).padding(.horizontal, 32)
+            Text(model.strings(.screenCaptured)).typography(.bodyMedium).padding(.top, 180).padding(.horizontal, 32)
         }
         .multilineTextAlignment(.center)
     }
@@ -61,56 +44,146 @@ struct RootView: View {
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.stadePalette) private var palette
+    @State private var destination = HomeDestination.beam
+    @State private var pairing: PairKind?
 
     var body: some View {
-        let isAsking = model.snapshot.pairingQuestion != nil || model.snapshot.offerQuestion != nil || !model.snapshot.texts.isEmpty
-        ZStack {
-            TabView {
-                BeamScreen().tabItem { Label(model.strings(.tabBeam), systemImage: "arrow.down.to.line") }
-                DevicesScreen().tabItem { Label(model.strings(.tabDevices), systemImage: "laptopcomputer.and.iphone") }
-                ActivityScreen().tabItem { Label(model.strings(.tabActivity), systemImage: "clock.fill") }
-                SettingsScreen().tabItem { Label(model.strings(.tabSettings), systemImage: "gearshape.fill") }
-            }
-            .accessibilityHidden(isAsking)
-            if isAsking {
-                palette.background.color.ignoresSafeArea()
-                Group {
-                    if let question = model.snapshot.pairingQuestion {
-                        PairingQuestionView(question: question)
-                    } else if let question = model.snapshot.offerQuestion {
-                        OfferQuestionView(question: question)
-                    } else if let received = model.snapshot.texts.first {
-                        IncomingTextView(received: received)
-                    }
+        ZStack(alignment: .top) {
+            palette.background.color.ignoresSafeArea()
+            page
+                .frame(maxWidth: 720, maxHeight: .infinity, alignment: .top)
+                .frame(maxWidth: .infinity)
+            Color.clear.frame(height: 0).background(palette.background.color, ignoresSafeAreaEdges: .top)
+            if pairing == nil {
+                HomeActionBar(selected: destination) { chosen in
+                    withAnimation(.easeInOut(duration: 0.26)) { destination = chosen }
                 }
-                .accessibilityAddTraits(.isModal)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .ignoresSafeArea(.keyboard)
+            }
+            ToastHost()
+        }
+        .modifier(IncomingDialogs())
+        .modifier(FailureDialog())
+        .dialogHost()
+    }
+
+    @ViewBuilder private var page: some View {
+        ZStack {
+            if let kind = pairing {
+                PairingScreen(initialKind: kind) { pair(nil) }.transition(.opacity)
+            } else {
+                switch destination {
+                case .beam: BeamScreen { pair(.ownDevice) }.transition(.opacity)
+                case .devices: DevicesScreen { pair($0) }.transition(.opacity)
+                case .activity: ActivityScreen().transition(.opacity)
+                case .settings: SettingsScreen().transition(.opacity)
+                }
+            }
+        }
+    }
+
+    private func pair(_ kind: PairKind?) {
+        withAnimation(.easeInOut(duration: 0.18)) { pairing = kind }
+    }
+}
+
+struct Page<Content: View>: View {
+    @Environment(\.stadePalette) private var palette
+    var bottom = HomeActionBar.clearance
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, bottom + 24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(palette.background.color)
+    }
+}
+
+struct EdgeBack: ViewModifier {
+    @Environment(\.layoutDirection) private var direction
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .leading) {
+                Color.clear
+                    .frame(width: 20)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                        let distance = direction == .rightToLeft ? -drag.translation.width : drag.translation.width
+                        if distance > 60, abs(drag.translation.height) < distance { action() }
+                    })
+                    .accessibilityHidden(true)
+            }
+            .accessibilityAction(.escape, action)
+    }
+}
+
+private struct FailureDialog: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.dialog("failure", isPresented: model.failure != nil, dismiss: { model.failure = nil }) {
+            if let failure = model.failure {
+                DialogCard(title: model.strings(failure)) { EmptyView() } actions: {
+                    Button(model.strings(.ok)) { model.failure = nil }.buttonStyle(.plainAction).accessibilityIdentifier("dialogClose")
+                }
             }
         }
     }
 }
 
-struct PairingQuestionView: View {
+private struct IncomingDialogs: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        let snapshot = model.snapshot
+        let text = snapshot.pairingQuestion == nil && snapshot.offerQuestion == nil ? snapshot.texts.first : nil
+        content
+            .dialog("pairing", isPresented: snapshot.pairingQuestion != nil, dismiss: nil) {
+                if let question = snapshot.pairingQuestion { PairingDialog(question: question) }
+            }
+            .dialog("text", isPresented: text != nil, dismiss: { dismiss(text) }) {
+                if let text { TextDialog(received: text) { dismiss(text) } }
+            }
+            .dialog("offer", isPresented: snapshot.offerQuestion != nil, dismiss: nil) {
+                if let question = snapshot.offerQuestion { OfferDialog(question: question) }
+            }
+    }
+
+    private func dismiss(_ text: ReceivedText?) {
+        guard let text else { return }
+        Task { await model.perform { await $0.dismissText(text.id) } }
+    }
+}
+
+private struct PairingDialog: View {
     @Environment(AppModel.self) private var model
     @Environment(\.stadePalette) private var palette
     let question: PairingQuestion
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                Text(model.strings(.sasTitle)).font(StadeFont.titleLarge).accessibilityAddTraits(.isHeader)
+        DialogCard(title: model.strings(.sasTitle)) {
+            VStack(spacing: 12) {
                 Text(question.code)
-                    .font(.system(.largeTitle, design: .monospaced).weight(.semibold))
+                    .typography(.headlineLarge, design: .monospaced)
+                    .foregroundStyle(palette.onBackground.color)
                     .speechSpellsOutCharacters()
                     .accessibilityIdentifier("sas")
-                Text(model.strings(.sasBody, question.peerLabel))
-                Text(question.peerId).font(StadeFont.bodySmall.monospaced()).foregroundStyle(palette.onSurfaceVariant.color)
-                Button(model.strings(.sasMatch)) { answer(true) }.buttonStyle(StadeFilledButtonStyle()).accessibilityIdentifier("sasMatch")
-                Button(model.strings(.sasMismatch)) { answer(false) }.buttonStyle(StadeFilledButtonStyle(.destructive)).accessibilityIdentifier("sasMismatch")
+                Text(question.peerLabel + "\n" + question.peerId).typography(.bodySmall).multilineTextAlignment(.center)
+                Text(model.strings(.sasBody, question.peerLabel)).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .multilineTextAlignment(.center)
-            .padding(24)
-            .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
+        } actions: {
+            Button(model.strings(.sasMismatch)) { answer(false) }
+                .buttonStyle(.plainAction(palette.error))
+                .accessibilityIdentifier("sasMismatch")
+            Button(model.strings(.sasMatch)) { answer(true) }.buttonStyle(.plainAction).accessibilityIdentifier("sasMatch")
         }
     }
 
@@ -119,38 +192,78 @@ struct PairingQuestionView: View {
     }
 }
 
-struct OfferQuestionView: View {
+private struct OfferDialog: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
+    @State private var height: CGFloat = 240
     let question: OfferQuestion
 
     var body: some View {
-        Screen {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(model.strings(.incomingTitle)).font(StadeFont.titleLarge).accessibilityAddTraits(.isHeader)
-                Text(model.strings(.incomingBody, question.peerLabel))
-                Text(question.peerId).font(StadeFont.bodySmall.monospaced()).modifier(QuietText())
-                if question.files.contains(where: \.isRisky) {
-                    Notice(title: model.strings(.riskyFile), message: model.strings(.riskyFiles))
+        DialogCard(title: model.strings(.incomingTitle)) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(model.strings(.incomingFrom, question.peerLabel))
+                Text(question.peerId).typography(.labelSmall)
+                Text(model.filesSummary(question.files.count, question.totalBytes))
+                    .typography(.titleSmall)
+                    .foregroundStyle(palette.onBackground.color)
+                ScrollView {
+                    LazyVStack(spacing: 0) { ForEach(Array(question.files.enumerated()), id: \.offset) { row($0.element) } }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
                 }
-                HStack(spacing: 12) {
-                    Button(model.strings(.decline)) { answer(false) }.buttonStyle(StadeFilledButtonStyle(.tonal)).accessibilityIdentifier("decline")
-                    Button(model.strings(.accept)) { answer(true) }.buttonStyle(StadeFilledButtonStyle()).accessibilityIdentifier("accept")
-                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: min(max(height, 32), 240))
+                if question.files.contains(where: \.isRisky) { WarningRow(text: model.strings(.incomingRisky)) }
             }
-            .padding(.top, 24)
-            StadeSectionLabel(model.filesSummary(question.files.count, question.totalBytes))
-            LazyVStack(spacing: 2) {
-                ForEach(Array(question.files.enumerated()), id: \.offset) { index, file in
-                    StadeRow(
-                        title: file.path, subtitle: model.size(file.size) + (file.isRisky ? " · " + model.strings(.riskyFile) : ""),
-                        systemImage: file.isRisky ? "exclamationmark.triangle.fill" : "doc.fill", position: .at(index, of: question.files.count)
-                    )
-                }
-            }
+        } actions: {
+            Button(model.strings(.decline)) { answer(false) }.buttonStyle(.plainAction(palette.error)).accessibilityIdentifier("decline")
+            Button(model.strings(.accept)) { answer(true) }.buttonStyle(.plainAction).accessibilityIdentifier("accept")
         }
+    }
+
+    private func row(_ file: OfferedFile) -> some View {
+        HStack(spacing: 6) {
+            Icon(.descriptionOutlined, size: 18).padding(.trailing, 4)
+            Text(file.path).typography(.bodySmall).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+            if file.isRisky { Tag(text: model.strings(.riskyFile), color: BeemColor.warning) }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private func answer(_ accept: Bool) {
         Task { await model.perform { await $0.answerOffer(accept: accept) } }
+    }
+}
+
+private struct TextDialog: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
+    @State private var height: CGFloat = 320
+    let received: ReceivedText
+    let dismiss: () -> Void
+
+    var body: some View {
+        DialogCard(title: model.strings(.incomingText, received.peerLabel)) {
+            ScrollView {
+                Text(received.text)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .accessibilityIdentifier("receivedText")
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(max(height, 20), 320))
+        } actions: {
+            Button(model.strings(.close), action: dismiss)
+                .buttonStyle(.plainAction(palette.onSurfaceVariant))
+                .accessibilityIdentifier("closeText")
+            Button(model.strings(.copy)) {
+                model.copy(received.text)
+                model.show(toast: model.strings(.copied))
+                dismiss()
+            }
+            .buttonStyle(.plainAction)
+            .accessibilityIdentifier("copyText")
+        }
     }
 }
