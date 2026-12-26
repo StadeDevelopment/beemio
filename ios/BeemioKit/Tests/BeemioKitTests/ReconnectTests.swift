@@ -69,4 +69,36 @@ final class ReconnectTests: NodeTestCase {
         XCTAssertTrue(sender.transfers.isEmpty)
         await close(all)
     }
+
+    func testAReconnectingSenderReplacesItsStalledConnection() async throws {
+        let network = LoopbackNetwork()
+        let all = try await devices(["Phone", "Laptop"], network)
+        try await pair(all[0], all[1], .contact)
+        let contents = try CoreCrypto.randomBytes(400_000)
+        let sender = try await XCTUnwrapAsync(all[0].node.session)
+        let laptop = try XCTUnwrap(sender.state.peers.first)
+        let file = MemoryFile(path: "big.bin", contents: contents)
+        let offer = try TransferSender.offer(
+            files: [file], hashes: [try BeemioCrypto.hash(contents)], note: "", identifier: try CoreCrypto.randomBytes(16)
+        )
+        func channel() async throws -> SecureChannel {
+            try await SecureChannel.initiate(
+                try await network.dial(laptop.onionKey), identity: sender.state.identity, mode: .trusted, psk: laptop.psk,
+                expectedFingerprint: laptop.identity.fingerprint
+            )
+        }
+        let stalled = try await channel()
+        try await stalled.send(offer)
+        _ = try await all[1].wait("offer") { $0.offerQuestion != nil }
+        await all[1].node.answerOffer(accept: true)
+        _ = try await stalled.receive()
+        try await stalled.send(TransferMessage.chunk(index: 0, offset: 0, data: Data(contents.prefix(65_536))).encoded())
+        _ = try await all[1].wait("some bytes") { ($0.transfers.first?.bytesDone ?? 0) > 0 }
+        let outcome = try await TransferSender().send(try await channel(), files: [file], offer: offer)
+        XCTAssertEqual(outcome, .completed(delivered: [0], failed: []))
+        let end = try await all[1].wait("received") { $0.transfers.first?.status == .done }
+        XCTAssertEqual(end.transfers.count, 1)
+        XCTAssertNil(end.offerQuestion)
+        await close(all)
+    }
 }

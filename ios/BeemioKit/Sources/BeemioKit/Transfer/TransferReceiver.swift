@@ -70,17 +70,14 @@ struct TransferReceiver: Sendable {
             try await TransferSender.cancelAndAwaitClose(channel)
             return .cancelled(.user)
         }
-        let claim = await journal.claim(key)
+        let record = await journal.claim(key, for: channel)
         do {
-            let session = ReceiveSession(
-                receiver: self, channel: channel, offer: offer, key: key,
-                isJournaled: claim.isExclusive, onProgress: onProgress
-            )
-            let outcome = try await session.run(resuming: claim.record, decide: decide)
-            if claim.isExclusive { await journal.release(key) }
+            let session = ReceiveSession(receiver: self, channel: channel, offer: offer, key: key, onProgress: onProgress)
+            let outcome = try await session.run(resuming: record, decide: decide)
+            await journal.release(key)
             return outcome
         } catch {
-            if claim.isExclusive { await journal.release(key) }
+            await journal.release(key)
             throw error
         }
     }
@@ -91,7 +88,6 @@ private actor ReceiveSession {
     private let channel: SecureChannel
     private let entries: [IncomingEntry]
     private let offer: TransferOffer
-    private let isJournaled: Bool
     private let onProgress: @Sendable (TransferProgress) async -> Void
     private var record: ResumeRecord
     private var part: StagedFile?
@@ -105,13 +101,11 @@ private actor ReceiveSession {
         channel: SecureChannel,
         offer: TransferOffer,
         key: String,
-        isJournaled: Bool,
         onProgress: @escaping @Sendable (TransferProgress) async -> Void
     ) {
         self.receiver = receiver
         self.channel = channel
         self.offer = offer
-        self.isJournaled = isJournaled
         self.onProgress = onProgress
         entries = offer.entries.enumerated().map { index, entry in
             let segments = FileNames.relativePath(entry.path)
@@ -161,7 +155,7 @@ private actor ReceiveSession {
         } catch let failure where isWithdrawn {
             throw failure
         } catch {
-            if resumable != nil, await receiver.journal.isSuspending { return try await park(after: .connectionLost) }
+            if resumable != nil, await receiver.journal.isSuspending { return try await park() }
             await abandon()
             await TransferSender.announce(.decline(.user), on: channel)
             throw error
@@ -189,13 +183,13 @@ private actor ReceiveSession {
             await TransferSender.announce(.cancel(.failure), on: channel)
             throw failure
         } catch is CancellationError {
-            if await receiver.journal.isSuspending { return try await park(after: .connectionLost) }
+            if await receiver.journal.isSuspending { return try await park() }
             await abandon()
             await receiver.journal.refuse(record.key)
             await TransferSender.announce(.cancel(.user), on: channel)
             throw CancellationError()
-        } catch let failure as TransportFailure {
-            return try await park(after: failure)
+        } catch is TransportFailure {
+            return try await park()
         } catch {
             await abandon()
             await TransferSender.announce(.cancel(.failure), on: channel)
@@ -351,17 +345,12 @@ private actor ReceiveSession {
     }
 
     private func checkpoint() async throws {
-        guard isJournaled else { return }
         try await receiver.journal.save(record)
     }
 
-    private func park(after failure: TransportFailure) async throws -> ReceiveOutcome {
+    private func park() async throws -> ReceiveOutcome {
         if record.cursor == record.accepted.count {
             return .completed(saved: record.saved, failed: record.failed)
-        }
-        guard isJournaled else {
-            await abandon()
-            throw failure
         }
         await part?.suspend()
         part = nil
@@ -378,6 +367,6 @@ private actor ReceiveSession {
     private func abandon() async {
         await part?.discard()
         part = nil
-        if isJournaled { await receiver.journal.forget(record.key) }
+        await receiver.journal.forget(record.key)
     }
 }

@@ -32,7 +32,8 @@ actor ResumeJournal {
     private let clock: @Sendable () -> Int64
     private var records: [ResumeRecord]
     private var refused: [String: Int64]
-    private var active = Set<String>()
+    private var active = [String: SecureChannel]()
+    private var waiting = [String: [CheckedContinuation<Void, Never>]]()
     private(set) var isSuspending = false
 
     init(directory: ProtectedDirectory, key: SecretBytes, clock: @escaping @Sendable () -> Int64) {
@@ -57,14 +58,20 @@ actor ResumeJournal {
         isSuspending = true
     }
 
-    func claim(_ key: String) -> (isExclusive: Bool, record: ResumeRecord?) {
-        guard active.insert(key).inserted else { return (false, nil) }
+    func claim(_ key: String, for channel: SecureChannel) async -> ResumeRecord? {
+        while let earlier = active[key] {
+            await earlier.close()
+            guard active[key] != nil else { continue }
+            await withCheckedContinuation { waiting[key, default: []].append($0) }
+        }
+        active[key] = channel
         sweep()
-        return (true, records.first { $0.key == key })
+        return records.first { $0.key == key }
     }
 
     func release(_ key: String) {
-        active.remove(key)
+        active[key] = nil
+        waiting.removeValue(forKey: key)?.forEach { $0.resume() }
     }
 
     func save(_ record: ResumeRecord) throws {
@@ -72,7 +79,7 @@ actor ResumeJournal {
         record.touchedAt = clock()
         records.removeAll { $0.key == record.key }
         records.append(record)
-        while records.count > Self.capacity, let oldest = records.first(where: { !active.contains($0.key) }) {
+        while records.count > Self.capacity, let oldest = records.first(where: { active[$0.key] == nil }) {
             drop(oldest)
         }
         try persist()
@@ -85,7 +92,7 @@ actor ResumeJournal {
     }
 
     func discard(_ key: String) {
-        guard !active.contains(key), let record = records.first(where: { $0.key == key }) else { return }
+        guard active[key] == nil, let record = records.first(where: { $0.key == key }) else { return }
         drop(record)
         try? persist()
     }
@@ -105,7 +112,7 @@ actor ResumeJournal {
 
     func sweep() {
         let now = clock()
-        let expired = records.filter { !active.contains($0.key) && Self.isExpired($0, in: directory, at: now) }
+        let expired = records.filter { active[$0.key] == nil && Self.isExpired($0, in: directory, at: now) }
         guard !expired.isEmpty else { return }
         expired.forEach(drop)
         try? persist()

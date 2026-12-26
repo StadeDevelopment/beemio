@@ -676,22 +676,31 @@ public actor BeemioNode {
                 await self.report(progress, for: key)
             }
             switch outcome {
-            case .completed(_, let failed): finish(key, failed.isEmpty ? .done : .failed)
-            case .declined: finish(key, .declined)
-            case .cancelled: finish(key, .cancelled)
+            case .completed(_, let failed): finish(key, failed.isEmpty ? .done : .failed, by: id)
+            case .declined: finish(key, .declined, by: id)
+            case .cancelled: finish(key, .cancelled, by: id)
             case .parked where !source.isResumable:
                 await journal.release(key)
                 await journal.discard(key)
-                finish(key, .failed)
+                finish(key, .failed, by: id)
             case .parked:
+                guard isServing(key, id) else { return }
                 update(key) { $0.status = .resuming }
                 expireLater(key, journal)
             }
         } catch is CancellationError {
-            finish(key, .cancelled)
+            finish(key, .cancelled, by: id)
         } catch {
-            finish(key, .failed)
+            finish(key, .failed, by: id)
         }
+    }
+
+    private func isServing(_ key: String, _ task: UUID) -> Bool {
+        rows[key].map { rowTasks[$0] == task } ?? false
+    }
+
+    private func finish(_ key: String, _ status: TransferStatus, by task: UUID) {
+        if isServing(key, task) { finish(key, status) }
     }
 
     private func expireLater(_ key: String, _ journal: ResumeJournal) {
@@ -715,6 +724,7 @@ public actor BeemioNode {
             return everything
         }
         rows[key] = id
+        rowTasks[id] = id
         snapshot.transfers.insert(TransferSummary(
             id: id, direction: .incoming, peerLabel: source.label, firstName: offer.entries[0].displayPath, fileCount: offer.entries.count,
             totalBytes: offer.totalBytes, status: offer.isResumed ? .transferring : .waiting
