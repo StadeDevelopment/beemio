@@ -143,6 +143,7 @@ private fun textPreview(text: String): String {
 private const val BEAM_MAX_ATTEMPTS = 3
 private val FINISHED = setOf(TransferStatus.Done, TransferStatus.Declined, TransferStatus.Failed, TransferStatus.Cancelled)
 private const val RESUME_MAX_ATTEMPTS = 8
+private const val PARKED_ROW_WAIT_MS = 2_000L
 private const val RESUME_WAIT_MS = 31 * 60_000L
 
 private fun resumeDelayMs(attempt: Int): Long = minOf(60_000L, 5_000L shl (attempt - 1).coerceAtMost(4))
@@ -1538,7 +1539,14 @@ class BeemService(
                     val key = peerId + ":" + offer.transferId.toHex()
                     rowKey = key
                     if (offer.resumed) {
-                        val old = resumeRows.remove(key)
+                        val old = withTimeoutOrNull(PARKED_ROW_WAIT_MS) {
+                            var row = resumeRows.remove(key)
+                            while (row == null) {
+                                delay(20)
+                                row = resumeRows.remove(key)
+                            }
+                            row
+                        }
                         if (old != null) {
                             synchronized(jobs) {
                                 jobs.remove(firstTid)?.let { j -> jobs[old.id] = j }

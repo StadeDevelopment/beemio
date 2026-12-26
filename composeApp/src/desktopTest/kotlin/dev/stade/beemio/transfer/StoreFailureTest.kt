@@ -63,4 +63,43 @@ class StoreFailureTest {
 
     @Test
     fun aFullDiskWhileStagingEndsTheTransferOnBothSides() = failsWithoutWaiting(failOnWrite = true)
+
+    @Test
+    fun aSenderWhoReconnectsBeforeTheLossIsNoticedContinues() = runBlocking<Unit>(Dispatchers.Default) {
+        withTimeout(30_000) {
+            val cache = ResumeCache { 0 }
+            val store = MemoryStore()
+            val transferId = crypto.randomBytes(TRANSFER_ID_LEN)
+            val big = listOf(MemoryFile("film.mkv", crypto.randomBytes(CHUNK_SIZE * 6)))
+            val hashes = big.map { hashFile(crypto, it) }
+            val (tx, rx) = channels()
+            val first = async { runCatching { TransferReceiver(crypto, cache).receive(rx, store, { OfferDecision.Accept(setOf(0)) }) } }
+            val halfway = object : OutgoingFile by big[0] {
+                override suspend fun open(): FileStream {
+                    val source = big[0].open()
+                    var reads = 0
+                    return object : FileStream {
+                        override suspend fun read(buffer: ByteArray): Int {
+                            if (reads++ == 3) kotlinx.coroutines.awaitCancellation()
+                            return source.read(buffer)
+                        }
+                        override fun close() = source.close()
+                    }
+                }
+            }
+            val stalled = async { TransferSender(crypto).send(tx, listOf(halfway), hashes, transferId = transferId) }
+            delay(500)
+            stalled.cancel()
+
+            val (tx2, rx2) = channels()
+            var resumed = false
+            val second = async {
+                TransferReceiver(crypto, cache).receive(rx2, store, { resumed = it.resumed; OfferDecision.Accept(setOf(0)) })
+            }
+            assertIs<SendOutcome.Completed>(TransferSender(crypto).send(tx2, big, hashes, transferId = transferId))
+            assertIs<ReceiveOutcome.Completed>(second.await())
+            assertEquals(true, resumed)
+            assertIs<TransferParkedException>(first.await().exceptionOrNull())
+        }
+    }
 }

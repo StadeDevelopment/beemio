@@ -350,19 +350,29 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
             return ReceiveOutcome.Cancelled(CancelReason.User)
         }
         return try {
-            announcingUserCancel(channel) {
-                coroutineScope {
-                    val inbox = Inbox(this, channel)
-                    try {
-                        exchange(channel, inbox, store, offer, key, decide, onProgress)
-                    } finally {
-                        inbox.close()
-                    }
-                }
-            }
+            if (resume == null) receiveOffer(channel, store, offer, key, decide, onProgress)
+            else resume.replacingEarlierConnection(key, channel) { receiveOffer(channel, store, offer, key, decide, onProgress) }
         } catch (e: CancellationException) {
             if (e.userCancel() != null) withContext(NonCancellable) { resume?.refuse(key) }
             throw e
+        }
+    }
+
+    private suspend fun receiveOffer(
+        channel: SecureChannel,
+        store: IncomingStore,
+        offer: Offer,
+        key: String,
+        decide: suspend (IncomingOffer) -> OfferDecision,
+        onProgress: (TransferProgress) -> Unit
+    ): ReceiveOutcome = announcingUserCancel(channel) {
+        coroutineScope {
+            val inbox = Inbox(this, channel)
+            try {
+                exchange(channel, inbox, store, offer, key, decide, onProgress)
+            } finally {
+                inbox.close()
+            }
         }
     }
 

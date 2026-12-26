@@ -1,13 +1,19 @@
 package dev.stade.beemio.transfer
 
+import dev.stade.beemio.core.SecureChannel
 import dev.stade.beemio.crypto.IncrementalHash
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 const val RESUME_TTL_MS = 30 * 60_000L
 private const val RESUME_MAX_PARKED = 8
 private const val REFUSED_TTL_MS = RESUME_TTL_MS + 5 * 60_000L
 private const val REFUSED_MAX = 64
+private const val TAKE_OVER_WAIT_MS = 10_000L
 
 class ParkedTransfer internal constructor(
     internal val key: String,
@@ -23,10 +29,13 @@ class ParkedTransfer internal constructor(
     internal val parkedAt: Long
 )
 
+private class ActiveReceipt(val channel: SecureChannel, val ended: CompletableDeferred<Unit> = CompletableDeferred())
+
 class ResumeCache(internal val now: () -> Long) {
 
     private val parked = LinkedHashMap<String, ParkedTransfer>()
     private val refused = LinkedHashMap<String, Long>()
+    private val active = HashMap<String, ActiveReceipt>()
 
     internal suspend fun take(key: String): ParkedTransfer? {
         val stale = mutableListOf<ParkedTransfer>()
@@ -50,6 +59,21 @@ class ResumeCache(internal val now: () -> Long) {
             }
         }
         evicted.forEach { discard(it) }
+    }
+
+    internal suspend fun <T> replacingEarlierConnection(key: String, channel: SecureChannel, receive: suspend () -> T): T {
+        val mine = ActiveReceipt(channel)
+        val earlier = synchronizedBlock { active.put(key, mine) }
+        try {
+            if (earlier != null) {
+                earlier.channel.close()
+                withTimeoutOrNull(TAKE_OVER_WAIT_MS) { earlier.ended.await() }
+            }
+            return receive()
+        } finally {
+            withContext(NonCancellable) { synchronizedBlock { if (active[key] === mine) active.remove(key) } }
+            mine.ended.complete(Unit)
+        }
     }
 
     suspend fun refuse(key: String) {
