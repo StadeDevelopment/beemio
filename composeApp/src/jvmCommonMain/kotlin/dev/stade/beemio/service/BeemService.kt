@@ -256,6 +256,11 @@ class BeemService(
         val direct = synchronized(peers) {
             peers.filter { it.kind == PairKind.OwnDevice && ring.isRemoved(peerKey(it)) }.forEach { it.psk.zero() }
             peers.removeAll { it.kind == PairKind.OwnDevice && ring.isRemoved(peerKey(it)) }
+            peers.replaceAll { p ->
+                val known = ring.recordOf(peerKey(p)).takeIf { p.kind == PairKind.OwnDevice }
+                if (known == null || known.label == p.label && known.platform == p.platform) p
+                else Peer(p.identity, known.label, known.platform, p.kind, p.onionKey, p.psk, p.pairedAtEpochSec)
+            }
             peers.map { peerKey(it) }.toSet()
         }
         val derived = ring.derivedPeers(direct)
