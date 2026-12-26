@@ -115,6 +115,7 @@ public enum TextKey: String, CaseIterable, Sendable {
     case ok
     case openSettings
     case operationFailed
+    case storageFailed
     case ownCode
     case pairConnecting
     case pairDeclined

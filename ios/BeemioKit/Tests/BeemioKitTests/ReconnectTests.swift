@@ -101,4 +101,18 @@ final class ReconnectTests: NodeTestCase {
         XCTAssertNil(end.offerQuestion)
         await close(all)
     }
+
+    func testAFullDiskNeverLooksLikeDamage() async throws {
+        let all = try await devices(["Phone"])
+        await all[0].node.lock()
+        let vault = all[0].root.appendingPathComponent("vault").path
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: vault)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: vault) }
+        let refused = try await all[0].node.unlock(pin: all[0].pin)
+        XCTAssertEqual(refused, .storageUnavailable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: vault)
+        let result = try await all[0].node.unlock(pin: all[0].pin)
+        XCTAssertEqual(result, .success)
+        await close(all)
+    }
 }

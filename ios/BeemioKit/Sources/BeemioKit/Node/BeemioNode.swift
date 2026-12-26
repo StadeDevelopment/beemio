@@ -100,12 +100,12 @@ public actor BeemioNode {
 
     public func unlock(pin: String) async throws -> UnlockResult {
         guard session == nil else { return .success }
-        return try await afterUnlock(try vault.unlock(pin: pin))
+        return await afterUnlock { try vault.unlock(pin: pin) }
     }
 
     public func unlock(biometricSecret: SecretBytes) async throws -> UnlockResult {
         guard session == nil else { return .success }
-        return try await afterUnlock(try vault.unlock(biometricSecret: biometricSecret))
+        return await afterUnlock { try vault.unlock(biometricSecret: biometricSecret) }
     }
 
     public func lock() async {
@@ -335,7 +335,14 @@ public actor BeemioNode {
         for observer in observers.values { observer.yield(snapshot) }
     }
 
-    private func afterUnlock(_ result: UnlockResult) async throws -> UnlockResult {
+    private func afterUnlock(_ attempt: () throws -> UnlockResult) async -> UnlockResult {
+        let result: UnlockResult
+        do {
+            result = try attempt()
+        } catch {
+            vault.lock()
+            return error is VaultFailure ? .damaged : .storageUnavailable
+        }
         if result == .wiped { storage.eraseEverything() }
         guard result == .success else { return result }
         do {
@@ -345,7 +352,7 @@ public actor BeemioNode {
         } catch {
             vault.lock()
             session = nil
-            return .damaged
+            return error is CocoaError ? .storageUnavailable : .damaged
         }
     }
 

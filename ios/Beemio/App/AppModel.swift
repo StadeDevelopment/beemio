@@ -316,7 +316,7 @@ final class AppModel {
         busy = true
         unlockProblem = nil
         defer { busy = false }
-        let result = (try? await operation(node)) ?? .damaged
+        let result = (try? await operation(node)) ?? .storageUnavailable
         let accepted = appLock.finishUnlock(ticket, succeeded: result == .success)
         switch result {
         case .success:
@@ -329,6 +329,7 @@ final class AppModel {
         case .wiped, .notSetUp: await open()
         case .damaged: stage = .damaged
         case .deviceKeyMissing: unlockProblem = .deviceKeyMissing
+        case .storageUnavailable: unlockProblem = .storageFailed
         case .pinRequired: unlockProblem = .biometricPinRequired
         case .biometricRejected:
             await forgetBiometrics()

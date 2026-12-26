@@ -173,6 +173,7 @@
 "statusResuming" = "Connection lost, will continue where it left off…";
 "statusTransferring" = "Transferring";
 "statusWaiting" = "Waiting for approval";
+"storageFailed" = "Beemio could not use this device's storage. Free up some space and try again. Nothing was deleted.";
 "storageUnavailable" = "Beemio could not open its storage on this device.";
 "syncedTag" = "Synced";
 "tabActivity" = "Activity";

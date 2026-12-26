@@ -12,6 +12,7 @@ public enum UnlockResult: Equatable, Sendable {
     case damaged
     case pinRequired
     case biometricRejected
+    case storageUnavailable
 }
 
 public enum VaultPresence: Equatable, Sendable {
@@ -207,7 +208,8 @@ final class DeviceVault {
     func readState() throws -> Data? {
         guard let dataKey else { throw VaultFailure.locked }
         guard FileManager.default.fileExists(atPath: stateFile.path) else { return nil }
-        guard let sealed = try? JSONDecoder().decode(Sealed.self, from: Data(contentsOf: stateFile)),
+        let contents = try Data(contentsOf: stateFile)
+        guard let sealed = try? JSONDecoder().decode(Sealed.self, from: contents),
               let plain = open(dataKey, sealed, Self.stateAssociated)
         else { throw VaultFailure.damaged }
         return plain

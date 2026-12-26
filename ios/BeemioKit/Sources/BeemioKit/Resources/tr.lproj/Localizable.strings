@@ -173,6 +173,7 @@
 "statusResuming" = "Bağlantı koptu, kaldığı yerden devam edecek…";
 "statusTransferring" = "Aktarılıyor";
 "statusWaiting" = "Onay bekleniyor";
+"storageFailed" = "Beemio bu cihazın depolamasını kullanamadı. Biraz yer açıp yeniden dene. Hiçbir şey silinmedi.";
 "storageUnavailable" = "Beemio bu cihazdaki deposunu açamadı.";
 "syncedTag" = "Senkronize";
 "tabActivity" = "Etkinlik";
