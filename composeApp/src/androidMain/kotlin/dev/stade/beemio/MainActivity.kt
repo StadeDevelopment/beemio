@@ -78,7 +78,7 @@ object BeemSession {
             UiSettings.bind(AppPreferences(kv))
             val downloads = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "Beemio")
             val vault = AppVault(dir, platformCrypto(), platformDeviceKeyStores(dir), KdfParams.Interactive)
-            BeemService(dir, downloads, platformName, defaultDeviceLabel(), kv, vault, platformBiometricGate(dir), ::platformTorTransport).also {
+            BeemService(dir, downloads, platformName, defaultDeviceLabel(), kv, vault, platformBiometricGate(dir), torFactory = ::platformTorTransport).also {
                 service = it
                 watch(context, it)
             }

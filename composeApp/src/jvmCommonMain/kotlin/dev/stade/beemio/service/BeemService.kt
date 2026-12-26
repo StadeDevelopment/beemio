@@ -163,6 +163,7 @@ class BeemService(
     private val kv: KeyValueStore,
     private val vault: AppVault,
     private val biometric: BiometricGate,
+    private val clock: () -> Long = System::currentTimeMillis,
     torFactory: (TransportSettings, OnionKeyStore) -> TransportPlugin
 ) : BeemController {
 
@@ -199,7 +200,7 @@ class BeemService(
     private var openBeamJob: Job? = null
     private val invites = mutableMapOf<String, PairingInvite>()
     private val selected = mutableListOf<OutgoingFile>()
-    private val jobs = mutableMapOf<Long, Job>()
+    private val jobs = java.util.concurrent.ConcurrentHashMap<Long, Job>()
     private val resumeCache = ResumeCache { System.currentTimeMillis() }
     private data class ParkedRow(val id: Long, val cacheKey: String)
     private class Withdrawal(val peerKey: String, val offer: ByteArray, val deadlineMs: Long) {
@@ -1172,7 +1173,7 @@ class BeemService(
         upsertTransfer(
             TransferUi(tid, TransferDirection.Outgoing, peer.label, 1, bytes, 0, TransferStatus.Waiting, textPreview(text))
         )
-        jobs[tid] = scope.launch {
+        launchTransfer(tid) {
             var channel: SecureChannel? = null
             try {
                 val ch = dialForData(peer).channel
@@ -1241,6 +1242,12 @@ class BeemService(
             selected.map { SelectedFileUi(it.path, it.size, FileNames.isRisky(it.path)) }
         }
         _state.update { it.copy(selected = ui) }
+    }
+
+    private fun launchTransfer(id: Long, transfer: suspend CoroutineScope.() -> Unit) {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY, block = transfer)
+        jobs[id] = job
+        job.start()
     }
 
     private fun upsertTransfer(t: TransferUi) {
@@ -1444,7 +1451,7 @@ class BeemService(
             TransferUi(tid, TransferDirection.Outgoing, peer.label, files.size, files.sumOf { it.size }, 0,
                 TransferStatus.Waiting, files.first().path)
         )
-        jobs[tid] = scope.launch {
+        launchTransfer(tid) {
             val transferId = crypto.randomBytes(TRANSFER_ID_LEN)
             var hashes = emptyList<ByteArray>()
             var receiverHoldsPart = false
