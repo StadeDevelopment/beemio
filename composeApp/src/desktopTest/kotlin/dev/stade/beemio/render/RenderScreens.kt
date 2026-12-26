@@ -47,7 +47,7 @@ import java.io.File
 
 private class FakeController(s: BeemUiState) : BeemController {
     override val state = MutableStateFlow(s)
-    override val defaultDeviceLabel = "Eren MacBook"
+    override val defaultDeviceLabel = "Ada MacBook"
     override fun completeOnboarding(label: String, pin: String) {}
     override fun unlock(pin: String) {}
     override fun unlockWithBiometric(text: PromptText) {}
@@ -114,7 +114,7 @@ fun main(args: Array<String>) {
     val base = BeemUiState(
         vault = VaultPhase.Unlocked,
         beemId = "BEEM-K71V-7KD7-WXHE",
-        deviceLabel = "Eren MacBook",
+        deviceLabel = "Ada MacBook",
         tor = TorUi(TorPhase.Ready, 100),
         security = SecurityUi(autoLockSeconds = 300, hasDuressPin = false, keyProtection = KeyProtection.MacKeychain),
         downloadDir = "/Users/Shared/Downloads/Beemio",
