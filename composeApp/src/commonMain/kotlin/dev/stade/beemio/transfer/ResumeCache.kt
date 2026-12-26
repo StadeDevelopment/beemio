@@ -4,8 +4,10 @@ import dev.stade.beemio.crypto.IncrementalHash
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private const val RESUME_TTL_MS = 30 * 60_000L
+const val RESUME_TTL_MS = 30 * 60_000L
 private const val RESUME_MAX_PARKED = 8
+private const val REFUSED_TTL_MS = RESUME_TTL_MS + 5 * 60_000L
+private const val REFUSED_MAX = 64
 
 class ParkedTransfer internal constructor(
     internal val key: String,
@@ -24,6 +26,7 @@ class ParkedTransfer internal constructor(
 class ResumeCache(internal val now: () -> Long) {
 
     private val parked = LinkedHashMap<String, ParkedTransfer>()
+    private val refused = LinkedHashMap<String, Long>()
 
     internal suspend fun take(key: String): ParkedTransfer? {
         val stale = mutableListOf<ParkedTransfer>()
@@ -47,6 +50,22 @@ class ResumeCache(internal val now: () -> Long) {
             }
         }
         evicted.forEach { discard(it) }
+    }
+
+    suspend fun refuse(key: String) {
+        val dropped = synchronizedBlock {
+            refused.remove(key)
+            refused[key] = now()
+            while (refused.size > REFUSED_MAX) refused.remove(refused.keys.first())
+            parked.remove(key)
+        }
+        dropped?.let { discard(it) }
+    }
+
+    internal suspend fun isRefused(key: String): Boolean = synchronizedBlock {
+        val t = now()
+        refused.values.removeAll { t - it > REFUSED_TTL_MS }
+        key in refused
     }
 
     suspend fun sweep() {

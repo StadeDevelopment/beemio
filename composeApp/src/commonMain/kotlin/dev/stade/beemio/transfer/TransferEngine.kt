@@ -16,7 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val DECISION_TIMEOUT_MS = 5 * 60_000L
 private const val RESULT_TIMEOUT_MS = 120_000L
-private const val FAREWELL_TIMEOUT_MS = 2_000L
+private const val FAREWELL_TIMEOUT_MS = 15_000L
 const val IDLE_TIMEOUT_MS = 90_000L
 
 private class Received(val bytes: ByteArray?)
@@ -81,21 +81,31 @@ sealed interface SendOutcome {
 
 class ConnectionLostException(message: String) : Exception(message)
 
-class TransferParkedException(message: String) : Exception(message)
+class TransferParkedException(message: String, val key: String) : Exception(message)
 
-class TransferCancelledByUser : CancellationException("cancelled by the user")
+class TransferCancelledByUser : CancellationException("cancelled by the user") {
+    @kotlin.concurrent.Volatile
+    var announced = false
+        internal set
+}
+
+fun Throwable.userCancel(): TransferCancelledByUser? =
+    generateSequence(this) { it.cause }.filterIsInstance<TransferCancelledByUser>().lastOrNull()
+
+private suspend fun SecureChannel.sendCancelAndAwaitClose(): Boolean {
+    send(TransferCodec.encode(TransferMessage.Cancel(CancelReason.User)))
+    return withTimeoutOrNull(FAREWELL_TIMEOUT_MS) {
+        while (receive() != null) Unit
+        true
+    } ?: false
+}
 
 private suspend fun <T> announcingUserCancel(channel: SecureChannel, exchange: suspend () -> T): T = try {
     exchange()
 } catch (e: CancellationException) {
-    if (generateSequence<Throwable>(e) { it.cause }.any { it is TransferCancelledByUser }) {
+    e.userCancel()?.let { cancel ->
         withContext(NonCancellable) {
-            withTimeoutOrNull(FAREWELL_TIMEOUT_MS) {
-                runCatching {
-                    channel.send(TransferCodec.encode(TransferMessage.Cancel(CancelReason.User)))
-                    while (channel.receive() != null) Unit
-                }
-            }
+            cancel.announced = runCatching { channel.sendCancelAndAwaitClose() }.getOrDefault(false)
         }
     }
     throw e
@@ -128,6 +138,22 @@ suspend fun hashFile(crypto: CryptoApi, file: OutgoingFile): ByteArray {
 
 class TransferSender(private val crypto: CryptoApi) {
 
+    fun offerBytes(files: List<OutgoingFile>, hashes: List<ByteArray>, note: String, transferId: ByteArray): ByteArray =
+        TransferCodec.encode(
+            TransferMessage.OfferMsg(
+                Offer(
+                    transferId = transferId,
+                    entries = files.mapIndexed { i, f -> ManifestEntry(f.path, f.size, hashes[i]) },
+                    note = note.take(500)
+                )
+            )
+        )
+
+    suspend fun withdraw(channel: SecureChannel, offer: ByteArray) {
+        channel.send(offer)
+        channel.sendCancelAndAwaitClose()
+    }
+
     suspend fun send(
         channel: SecureChannel,
         files: List<OutgoingFile>,
@@ -139,14 +165,9 @@ class TransferSender(private val crypto: CryptoApi) {
         require(files.isNotEmpty() && files.size <= MAX_FILES) { "file count" }
         require(files.size == hashes.size) { "hash count" }
         require(transferId.size == TRANSFER_ID_LEN) { "transfer id length" }
-        val offer = Offer(
-            transferId = transferId,
-            entries = files.mapIndexed { i, f -> ManifestEntry(f.path, f.size, hashes[i]) },
-            note = note.take(500)
-        )
-        val offerBytes = TransferCodec.encode(TransferMessage.OfferMsg(offer))
-        require(offerBytes.size <= MAX_PLAINTEXT_FRAME) { "too many files for one transfer" }
-        channel.send(offerBytes)
+        val offer = offerBytes(files, hashes, note, transferId)
+        require(offer.size <= MAX_PLAINTEXT_FRAME) { "too many files for one transfer" }
+        channel.send(offer)
         return announcingUserCancel(channel) { exchange(channel, files, onProgress) }
     }
 
@@ -292,7 +313,16 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
         val offer = (TransferCodec.decode(first) as? TransferMessage.OfferMsg)?.offer
             ?: throw ProtocolException("expected an offer")
         val key = crypto.newHash().also { it.update(channel.peer.encoded()); it.update(first) }.digest().hex()
-        return announcingUserCancel(channel) { exchange(channel, store, offer, key, decide, onProgress) }
+        if (resume?.isRefused(key) == true) {
+            channel.send(TransferCodec.encode(TransferMessage.Cancel(CancelReason.User)))
+            return ReceiveOutcome.Cancelled(CancelReason.User)
+        }
+        return try {
+            announcingUserCancel(channel) { exchange(channel, store, offer, key, decide, onProgress) }
+        } catch (e: CancellationException) {
+            if (e.userCancel() != null) withContext(NonCancellable) { resume?.refuse(key) }
+            throw e
+        }
     }
 
     private suspend fun exchange(
@@ -424,7 +454,7 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
             val cache = resume
             if (cache != null && cursor < accepted.size && e !is ProtocolException && e !is CancellationException) {
                 cache.park(ParkedTransfer(key, accepted, cursor, saved.toMap(), failed.toSet(), current, written, hasher, done, total, cache.now()))
-                throw TransferParkedException(e.message ?: "connection lost")
+                throw TransferParkedException(e.message ?: "connection lost", key)
             }
             current?.let { runCatching { it.discard() } }
             if (e is ProtocolException) {

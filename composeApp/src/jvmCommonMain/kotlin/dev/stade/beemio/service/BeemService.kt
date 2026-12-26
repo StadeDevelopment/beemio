@@ -54,6 +54,8 @@ import dev.stade.beemio.transfer.OutgoingFile
 import dev.stade.beemio.transfer.ReceiveOutcome
 import dev.stade.beemio.transfer.SendOutcome
 import dev.stade.beemio.transfer.TransferCancelledByUser
+import dev.stade.beemio.transfer.userCancel
+import dev.stade.beemio.transfer.RESUME_TTL_MS
 import dev.stade.beemio.transfer.TransferReceiver
 import dev.stade.beemio.transfer.TransferSender
 import dev.stade.beemio.transfer.hashFile
@@ -99,6 +101,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -136,6 +139,7 @@ private fun textPreview(text: String): String {
     return "“" + (if (line.length > 60) line.take(60) + "…" else line) + "”"
 }
 private const val BEAM_MAX_ATTEMPTS = 3
+private val FINISHED = setOf(TransferStatus.Done, TransferStatus.Declined, TransferStatus.Failed, TransferStatus.Cancelled)
 private const val RESUME_MAX_ATTEMPTS = 8
 private const val RESUME_WAIT_MS = 31 * 60_000L
 
@@ -194,7 +198,12 @@ class BeemService(
     private val selected = mutableListOf<OutgoingFile>()
     private val jobs = mutableMapOf<Long, Job>()
     private val resumeCache = ResumeCache { System.currentTimeMillis() }
-    private val resumeRows = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private data class ParkedRow(val id: Long, val cacheKey: String)
+    private class Withdrawal(val peerKey: String, val offer: ByteArray, val deadlineMs: Long) {
+        @Volatile var job: Job? = null
+    }
+    private val resumeRows = java.util.concurrent.ConcurrentHashMap<String, ParkedRow>()
+    private val withdrawals = java.util.concurrent.CopyOnWriteArrayList<Withdrawal>()
     private val ids = AtomicLong()
     private var torStarted = false
     private var pendingPairing: CompletableDeferred<Boolean>? = null
@@ -482,6 +491,7 @@ class BeemService(
             invites.clear()
         }
         synchronized(selected) { selected.clear() }
+        withdrawals.forEach { it.job?.cancel() }
         resumeRows.clear()
         scope.launch { resumeCache.clear() }
         vault.lock()
@@ -512,6 +522,7 @@ class BeemService(
 
     private suspend fun wipeEverything() {
         lockInternal()
+        withdrawals.clear()
         jobs.values.forEach { it.cancel() }
         runCatching { tor.stop() }
         torStarted = false
@@ -875,6 +886,7 @@ class BeemService(
             val id = identity ?: return
             if (ring.updateSelf(id.public, label, platform, onionKey(), now())) persist()
         }
+        withdrawals.forEach { deliver(it) }
         ringLoop?.cancel()
         ringLoop = scope.launch {
             while (true) {
@@ -1397,8 +1409,11 @@ class BeemService(
         )
         jobs[tid] = scope.launch {
             val transferId = crypto.randomBytes(TRANSFER_ID_LEN)
+            var hashes = emptyList<ByteArray>()
+            var receiverHoldsPart = false
+            var lastContactMs = 0L
             try {
-                val hashes = files.map { hashFile(crypto, it) }
+                hashes = files.map { hashFile(crypto, it) }
                 var attempt = 0
                 var resumable = false
                 while (true) {
@@ -1410,6 +1425,8 @@ class BeemService(
                         channel = ch
                         val via = if (data.lan) DETAIL_LAN else ""
                         TransferSender(crypto).send(ch, files, hashes, transferId = transferId) { p ->
+                            receiverHoldsPart = true
+                            lastContactMs = System.currentTimeMillis()
                             updateTransfer(tid) { it.copy(status = TransferStatus.Transferring, bytesDone = p.bytesDone, totalBytes = p.totalBytes, detail = via) }
                         }
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1446,6 +1463,12 @@ class BeemService(
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 updateTransfer(tid) { it.copy(status = TransferStatus.Cancelled) }
+                if (receiverHoldsPart && e.userCancel()?.announced == false) {
+                    val offer = TransferSender(crypto).offerBytes(files, hashes, "", transferId)
+                    val withdrawal = Withdrawal(peerKey, offer, lastContactMs + RESUME_TTL_MS)
+                    withdrawals += withdrawal
+                    deliver(withdrawal)
+                }
                 throw e
             } catch (e: Throwable) {
                 diag("send: failed: ${e.message}")
@@ -1454,6 +1477,29 @@ class BeemService(
             } finally {
                 jobs.remove(tid)
             }
+        }
+    }
+
+    private fun deliver(withdrawal: Withdrawal) = synchronized(withdrawal) {
+        if (identity == null || withdrawal.job?.isActive == true) return@synchronized
+        withdrawal.job = scope.launch {
+            var attempt = 0
+            while (System.currentTimeMillis() < withdrawal.deadlineMs) {
+                val peer = allPeers().firstOrNull { peerKey(it) == withdrawal.peerKey }
+                    ?: if (identity == null) return@launch else break
+                val delivered = runCatching {
+                    val channel = dialTrusted(peer)
+                    try {
+                        TransferSender(crypto).withdraw(channel, withdrawal.offer)
+                    } finally {
+                        channel.close()
+                    }
+                }.isSuccess
+                ensureActive()
+                if (delivered) break
+                delay(resumeDelayMs(++attempt))
+            }
+            withdrawals -= withdrawal
         }
     }
 
@@ -1483,9 +1529,9 @@ class BeemService(
                         val old = resumeRows.remove(key)
                         if (old != null) {
                             synchronized(jobs) {
-                                jobs.remove(firstTid)?.let { j -> jobs[old] = j }
+                                jobs.remove(firstTid)?.let { j -> jobs[old.id] = j }
                             }
-                            tid = old
+                            tid = old.id
                             updateTransfer(tid) { it.copy(status = TransferStatus.Transferring) }
                             return@receive OfferDecision.Accept(emptySet())
                         }
@@ -1533,10 +1579,11 @@ class BeemService(
                 val parkedTid = tid
                 updateTransfer(parkedTid) { it.copy(status = TransferStatus.Resuming) }
                 if (key != null) {
-                    resumeRows[key] = parkedTid
+                    val row = ParkedRow(parkedTid, e.key)
+                    resumeRows[key] = row
                     scope.launch {
                         delay(RESUME_WAIT_MS)
-                        if (resumeRows.remove(key, parkedTid)) {
+                        if (resumeRows.remove(key, row)) {
                             resumeCache.sweep()
                             updateTransfer(parkedTid) { it.copy(status = TransferStatus.Failed, detail = "") }
                         }
@@ -1558,7 +1605,16 @@ class BeemService(
     }
 
     override fun cancelTransfer(id: Long) {
-        jobs[id]?.cancel(TransferCancelledByUser())
+        val job = jobs[id]
+        if (job != null) {
+            job.cancel(TransferCancelledByUser())
+            return updateTransfer(id) { if (it.status in FINISHED) it else it.copy(status = TransferStatus.Cancelled) }
+        }
+        val (key, row) = resumeRows.entries.firstOrNull { it.value.id == id } ?: return
+        scope.launch {
+            resumeCache.refuse(row.cacheKey)
+            if (resumeRows.remove(key, row)) updateTransfer(id) { it.copy(status = TransferStatus.Cancelled) } else cancelTransfer(id)
+        }
     }
 
     override fun setAskOwnDevices(enabled: Boolean) {
