@@ -118,6 +118,9 @@ import java.util.concurrent.atomic.AtomicLong
 private const val INVITE_TTL_SEC = 600L
 private const val PROMPT_TIMEOUT_MS = 5 * 60_000L
 private const val KV_ASK_OWN = "receive.askOwnDevices"
+private const val CLOCK_TOLERANCE_MS = 60_000L
+private const val AUTO_LOCK_CHECK_MS = 15_000L
+private const val AUTO_LOCK_MIN_CHECK_MS = 250L
 private const val KV_AUTO_LOCK = "security.autoLockSeconds"
 private const val KV_SCRAMBLED = "security.scrambledPad"
 private const val RING_SYNC_INTERVAL_MS = 15 * 60_000L
@@ -336,6 +339,7 @@ class BeemService(
             }
             applyPendingShares()
             startTor()
+            startAutoLock()
         }
     }
 
@@ -401,6 +405,7 @@ class BeemService(
         if (identity != null) applyPendingShares()
         if (identity != null) startTor()
         if (identity != null && _state.value.tor.phase == TorPhase.Ready) onTorReady()
+        startAutoLock()
     }
 
     private suspend fun handleUnlock(result: UnlockResult) {
@@ -475,8 +480,7 @@ class BeemService(
             beamJob?.cancel()
             closeBeam(BeamPhase.Cancelled, TransferStatus.Cancelled)
         }
-        autoLockJob?.cancel()
-        autoLockJob = null
+        stopAutoLock()
         pendingPairing?.complete(false)
         pendingOffer?.complete(false)
         ringLoop?.cancel()
@@ -572,22 +576,42 @@ class BeemService(
         _state.update { it.copy(security = securityUi()) }
     }
 
-    override fun onBackground() {
-        if (identity == null) return
+    private val autoLockGuard = Any()
+    private var inBackground = false
+    private var leftAtMs: Long? = null
+
+    private fun autoLockDue(leftAt: Long): Boolean {
         val seconds = securityUi().autoLockSeconds
-        autoLockJob?.cancel()
-        autoLockJob = when (seconds) {
-            AutoLockOptions.NEVER -> null
-            AutoLockOptions.IMMEDIATE -> if (!busy()) { lockInternal(); null } else scope.launch {
-                while (busy()) delay(15_000)
-                lockInternal()
-            }
-            else -> scope.launch {
-                delay(seconds * 1000L)
-                while (busy()) delay(15_000)
-                lockInternal()
-            }
+        if (seconds == AutoLockOptions.NEVER) return false
+        val away = clock() - leftAt
+        return away >= seconds * 1000L || away < -CLOCK_TOLERANCE_MS
+    }
+
+    override fun onBackground() {
+        synchronized(autoLockGuard) { inBackground = true }
+        startAutoLock()
+    }
+
+    private fun startAutoLock() {
+        val leftAt = synchronized(autoLockGuard) {
+            if (!inBackground || identity == null || leftAtMs != null) return
+            clock().also { leftAtMs = it }
         }
+        if (securityUi().autoLockSeconds == AutoLockOptions.IMMEDIATE && !busy()) return lockInternal()
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            while (!autoLockDue(leftAt) || busy()) {
+                val left = leftAt + securityUi().autoLockSeconds.coerceAtLeast(0) * 1000L - clock()
+                delay(left.coerceIn(AUTO_LOCK_MIN_CHECK_MS, AUTO_LOCK_CHECK_MS))
+            }
+            val stillAway = synchronized(autoLockGuard) { leftAtMs == leftAt }
+            if (stillAway) lockInternal()
+        }
+        synchronized(autoLockGuard) {
+            if (leftAtMs != leftAt) return
+            autoLockJob?.cancel()
+            autoLockJob = job
+        }
+        job.start()
     }
 
     private fun busy(): Boolean {
@@ -598,6 +622,16 @@ class BeemService(
     }
 
     override fun onForeground() {
+        val leftAt = synchronized(autoLockGuard) {
+            inBackground = false
+            leftAtMs
+        }
+        if (leftAt != null && identity != null && autoLockDue(leftAt) && !busy()) return lockInternal()
+        stopAutoLock()
+    }
+
+    private fun stopAutoLock() = synchronized(autoLockGuard) {
+        leftAtMs = null
         autoLockJob?.cancel()
         autoLockJob = null
     }

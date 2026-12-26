@@ -52,6 +52,56 @@ class AutoLockTest {
     }
 
     @Test
+    fun returningAfterTheDeadlineLocksEvenWhenTheTimerSlept() = runBlocking<Unit>(Dispatchers.Default) {
+        unlockedService(300)
+        service.onBackground()
+        now += 8 * 3600_000L
+        service.onForeground()
+        assertEquals(VaultPhase.Locked, phase)
+    }
+
+    @Test
+    fun returningBeforeTheDeadlineKeepsTheSession() = runBlocking<Unit>(Dispatchers.Default) {
+        unlockedService(300)
+        service.onBackground()
+        now += 299_000L
+        service.onForeground()
+        assertEquals(VaultPhase.Unlocked, phase)
+    }
+
+    @Test
+    fun aSecondBackgroundSignalDoesNotPostponeTheDeadline() = runBlocking<Unit>(Dispatchers.Default) {
+        unlockedService(300)
+        service.onBackground()
+        now += 200_000L
+        service.onBackground()
+        now += 101_000L
+        service.onForeground()
+        assertEquals(VaultPhase.Locked, phase)
+    }
+
+    @Test
+    fun aClockMovedBackDoesNotKeepTheSessionOpen() = runBlocking<Unit>(Dispatchers.Default) {
+        unlockedService(300)
+        service.onBackground()
+        now -= 24 * 3600_000L
+        service.onForeground()
+        assertEquals(VaultPhase.Locked, phase)
+    }
+
+    @Test
+    fun anUnlockThatFinishesInTheBackgroundStillLocks() = runBlocking<Unit>(Dispatchers.Default) {
+        unlockedService(AutoLockOptions.IMMEDIATE)
+        service.lockNow()
+        service.unlock(LoopbackNode.SYNTHETIC_PIN)
+        service.onBackground()
+        withTimeoutOrNull(5_000) { while (service.state.value.unlocking) delay(5) }
+        reaches(VaultPhase.Locked, 5_000)
+        delay(300)
+        assertEquals(VaultPhase.Locked, phase)
+    }
+
+    @Test
     fun finishedTransfersNeverHoldTheLockBack() = runBlocking<Unit>(Dispatchers.Default) {
         val a = LoopbackNode("Sender", root, registry)
         val b = LoopbackNode("Receiver", root, registry)
