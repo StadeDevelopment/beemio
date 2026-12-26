@@ -8,9 +8,13 @@ import dev.stade.beemio.core.protocol
 import dev.stade.beemio.crypto.CryptoApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -20,6 +24,24 @@ private const val FAREWELL_TIMEOUT_MS = 15_000L
 const val IDLE_TIMEOUT_MS = 90_000L
 
 private class Received(val bytes: ByteArray?)
+
+private class Answer(val decision: OfferDecision?)
+
+private class Inbox(private val scope: CoroutineScope, private val channel: SecureChannel) {
+    private var ahead: Deferred<Result<ByteArray?>>? = null
+
+    fun lookAhead(): Deferred<Result<ByteArray?>> =
+        ahead ?: scope.async { runCatching { channel.receive() } }.also { ahead = it }
+
+    suspend fun next(): ByteArray? {
+        val waiting = ahead ?: return channel.receive()
+        return waiting.await().also { ahead = null }.getOrThrow()
+    }
+
+    fun close() {
+        ahead?.cancel()
+    }
+}
 
 private fun ByteArray.hex(): String = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
@@ -279,7 +301,7 @@ class TransferSender(private val crypto: CryptoApi) {
             }
             val sentDone = runCatching { channel.send(TransferCodec.encode(TransferMessage.Done)) }.isSuccess
             val finished = if (!sentDone) CancelReason.Failure else withTimeoutOrNull(RESULT_TIMEOUT_MS) {
-                kotlinx.coroutines.selects.select<CancelReason?> {
+                select<CancelReason?> {
                     allResults.onAwait { null }
                     cancelled.onAwait { it }
                 }
@@ -318,15 +340,42 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
             return ReceiveOutcome.Cancelled(CancelReason.User)
         }
         return try {
-            announcingUserCancel(channel) { exchange(channel, store, offer, key, decide, onProgress) }
+            announcingUserCancel(channel) {
+                coroutineScope {
+                    val inbox = Inbox(this, channel)
+                    try {
+                        exchange(channel, inbox, store, offer, key, decide, onProgress)
+                    } finally {
+                        inbox.close()
+                    }
+                }
+            }
         } catch (e: CancellationException) {
             if (e.userCancel() != null) withContext(NonCancellable) { resume?.refuse(key) }
             throw e
         }
     }
 
+    private suspend fun answerUnlessWithdrawn(inbox: Inbox, decide: suspend () -> OfferDecision): OfferDecision? = coroutineScope {
+        val answer = async { decide() }
+        val firstToSpeak = select<OfferDecision?> {
+            answer.onAwait { it }
+            inbox.lookAhead().onAwait { null }
+        }
+        if (firstToSpeak == null) answer.cancel()
+        firstToSpeak
+    }
+
+    private suspend fun withdrawnOffer(inbox: Inbox): ReceiveOutcome {
+        val bytes = inbox.next() ?: throw ConnectionLostException("the sender left before an answer")
+        val message = TransferCodec.decode(bytes) as? TransferMessage.Cancel
+            ?: throw ProtocolException("unexpected message before an answer")
+        return ReceiveOutcome.Cancelled(message.reason)
+    }
+
     private suspend fun exchange(
         channel: SecureChannel,
+        inbox: Inbox,
         store: IncomingStore,
         offer: Offer,
         key: String,
@@ -346,8 +395,11 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
             resumed = parked != null
         )
 
-        val decision = withTimeoutOrNull(DECISION_TIMEOUT_MS) { decide(incoming) }
-            ?: OfferDecision.Decline(DeclineReason.TimedOut)
+        val timedOut = OfferDecision.Decline(DeclineReason.TimedOut)
+        val answered = withTimeoutOrNull(DECISION_TIMEOUT_MS) {
+            Answer(if (parked != null) decide(incoming) else answerUnlessWithdrawn(inbox) { decide(incoming) })
+        } ?: Answer(timedOut)
+        val decision = answered.decision ?: return withdrawnOffer(inbox)
         if (decision is OfferDecision.Decline) {
             parked?.current?.let { runCatching { it.discard() } }
             channel.send(TransferCodec.encode(TransferMessage.Decline(decision.reason)))
@@ -409,7 +461,7 @@ class TransferReceiver(private val crypto: CryptoApi, private val resume: Resume
 
         try {
             while (true) {
-                val bytes = (withTimeoutOrNull(IDLE_TIMEOUT_MS) { Received(channel.receive()) }
+                val bytes = (withTimeoutOrNull(IDLE_TIMEOUT_MS) { Received(inbox.next()) }
                     ?: throw ConnectionLostException("transfer stalled: nothing arrived for ${IDLE_TIMEOUT_MS / 1000}s"))
                     .bytes ?: throw ConnectionLostException("connection closed mid-transfer")
                 when (val m = TransferCodec.decode(bytes)) {
