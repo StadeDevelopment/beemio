@@ -1,6 +1,7 @@
 package dev.stade.beemio.core
 
 import dev.stade.beemio.crypto.CryptoApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val PAIR_INFO = 0x10
@@ -55,12 +56,21 @@ class PairingSession(private val crypto: CryptoApi) {
 
         val sas = shortAuthString(crypto, channel.channelBinding)
         val ok = confirm(sas, label, channel.peer.beemId(crypto))
-        channel.send(byteArrayOf(PAIR_CONFIRM.toByte(), if (ok) 1 else 0))
+        val undelivered = try {
+            channel.send(byteArrayOf(PAIR_CONFIRM.toByte(), if (ok) 1 else 0))
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            e
+        }
         if (!ok) return PairingResult.Declined
 
-        val answer = withTimeoutOrNull(CONFIRM_TIMEOUT_MS) { channel.receive() } ?: return PairingResult.TimedOut
+        val answer = withTimeoutOrNull(CONFIRM_TIMEOUT_MS) { channel.receive() }
+            ?: if (undelivered != null) throw undelivered else return PairingResult.TimedOut
         protocol(answer.size == 2 && answer[0].toInt() == PAIR_CONFIRM) { "expected pairing confirmation" }
         if (answer[1].toInt() != 1) return PairingResult.PeerDeclined
+        if (undelivered != null) throw undelivered
 
         val psk = crypto.hkdf(channel.channelBinding, ByteArray(0), TRUSTED_PSK_INFO, PSK_LEN)
         return PairingResult.Paired(
