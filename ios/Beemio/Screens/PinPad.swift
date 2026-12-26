@@ -110,14 +110,15 @@ private struct PinDots: View {
     let isWrong: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
+        let shakes = isWrong && !reduceMotion
+        return HStack(spacing: 10) {
             ForEach(0..<min(max(count, PinRules.lengths.lowerBound), Self.shown), id: \.self) { index in
                 Circle().fill(color(isFilled: index < count)).frame(width: index < count ? 16 : 14, height: index < count ? 16 : 14)
             }
             if count > Self.shown { Text("+\(count - Self.shown)").typography(.labelMedium).foregroundStyle(color(isFilled: true)) }
         }
         .keyframeAnimator(initialValue: CGFloat.zero, trigger: isWrong) { view, offset in
-            view.offset(x: isWrong && !reduceMotion ? offset : 0)
+            view.offset(x: shakes ? offset : 0)
         } keyframes: { _ in
             LinearKeyframe(-12, duration: 0.055)
             LinearKeyframe(12, duration: 0.055)
