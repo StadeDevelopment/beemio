@@ -45,14 +45,16 @@ final class Phone {
     let pin = String(Int.random(in: 10_000_000...49_999_999))
     let model: AppModel
 
-    init(_ network: LoopbackNetwork?, language: StadeLanguage = .english) {
+    init(_ network: LoopbackNetwork?, language: StadeLanguage = .english, stopGate: Gate? = nil) {
         let root = root
         let keys = MemoryDeviceKeys()
         let clock = clock
         let defaults = UserDefaults(suiteName: "beemio-tests-" + UUID().uuidString)!
         model = AppModel(
             makeNode: {
-                let transport: any BeemioTransport = network.map { LoopbackTransport($0) } ?? UnavailableTransport()
+                let transport: any BeemioTransport = network.map { network in
+                    stopGate.map { SlowToStopTransport(network, gate: $0) } ?? LoopbackTransport(network) as any BeemioTransport
+                } ?? UnavailableTransport()
                 return try BeemioNode(root: root, deviceKeys: keys, transport: transport) { clock.now }
             },
             biometrics: biometrics, defaults: defaults, clock: clock.clock

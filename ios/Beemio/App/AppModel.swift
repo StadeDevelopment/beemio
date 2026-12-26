@@ -274,8 +274,8 @@ final class AppModel {
         _ = biometrics.clear()
         hasBiometric = false
         lock(suggestingBiometrics: false)
-        await locking?.value
         await node.wipe()
+        await locking?.value
         await open()
     }
 

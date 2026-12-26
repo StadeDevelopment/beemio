@@ -137,4 +137,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(phone.model.stage, .onboarding)
         await phone.cleanUp()
     }
+
+    func testResetDestroysTheVaultBeforeWaitingForTransfers() async throws {
+        let gate = Gate()
+        let phone = Phone(LoopbackNetwork(), stopGate: gate)
+        await phone.create("Test phone")
+        let resetting = Task { await phone.model.reset() }
+        while await gate.arrivals == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        try await Task.sleep(for: .milliseconds(200))
+        let vault = phone.root.appendingPathComponent("vault/vault.meta").path
+        XCTAssertFalse(FileManager.default.fileExists(atPath: vault))
+        await gate.open()
+        await resetting.value
+        XCTAssertEqual(phone.model.stage, .onboarding)
+        await phone.cleanUp()
+    }
 }

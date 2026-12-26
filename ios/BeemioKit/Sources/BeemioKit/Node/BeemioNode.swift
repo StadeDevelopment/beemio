@@ -46,7 +46,7 @@ public actor BeemioNode {
     private var rows = [String: UUID]()
     private var rowTasks = [UUID: UUID]()
     private let promptGate = SerialGate()
-    private var isLocking = false
+    private var locking: Task<Void, Never>?
     var beam: ActiveBeam?
     var beamOpening: UUID?
 
@@ -109,9 +109,16 @@ public actor BeemioNode {
     }
 
     public func lock() async {
-        guard !isLocking else { return }
-        isLocking = true
-        defer { isLocking = false }
+        if let locking { return await locking.value }
+        let closing = Task {
+            await close()
+            locking = nil
+        }
+        locking = closing
+        await closing.value
+    }
+
+    private func close() async {
         await session?.journal.beginSuspension()
         vault.lock()
         session = nil
@@ -139,8 +146,8 @@ public actor BeemioNode {
     }
 
     public func wipe() async {
-        await lock()
         vault.wipe()
+        await lock()
         storage.eraseEverything()
     }
 

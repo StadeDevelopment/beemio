@@ -173,6 +173,50 @@ public actor LoopbackTransport: BeemioTransport {
     }
 }
 
+public actor Gate {
+    private var isOpen = false
+    private var waiting = [CheckedContinuation<Void, Never>]()
+    public private(set) var arrivals = 0
+
+    public init() {}
+
+    public func pass() async {
+        arrivals += 1
+        if !isOpen { await withCheckedContinuation { waiting.append($0) } }
+    }
+
+    public func open() {
+        isOpen = true
+        waiting.forEach { $0.resume() }
+        waiting.removeAll()
+    }
+}
+
+public struct SlowToStopTransport: BeemioTransport {
+    private let inner: LoopbackTransport
+    private let gate: Gate
+
+    public init(_ network: LoopbackNetwork, gate: Gate) {
+        inner = LoopbackTransport(network)
+        self.gate = gate
+    }
+
+    public var availability: TransportAvailability { inner.availability }
+    public func listen(as identity: OnionIdentity) async throws -> AsyncStream<any Connection> { try await inner.listen(as: identity) }
+    public func dial(onionKey: Data) async throws -> any Connection { try await inner.dial(onionKey: onionKey) }
+    public func openPrivateService(authorizedClient: Data) async throws -> PrivateService {
+        try await inner.openPrivateService(authorizedClient: authorizedClient)
+    }
+    public func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection {
+        try await inner.dialPrivateService(onionKey: onionKey, authorization: authorization)
+    }
+
+    public func stop() async {
+        await gate.pass()
+        await inner.stop()
+    }
+}
+
 public final class MemoryDeviceKeys: DeviceKeyStore, @unchecked Sendable {
     public init() {}
 
