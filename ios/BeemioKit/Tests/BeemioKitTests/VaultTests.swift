@@ -121,4 +121,29 @@ final class VaultTests: XCTestCase {
         try keys.delete()
         XCTAssertEqual(try vault.unlock(pin: pins.main), .deviceKeyMissing)
     }
+
+    func testAClockMovedBackNeverStretchesTheLockout() throws {
+        let vault = try vault()
+        try vault.setUp(pin: pins.main)
+        vault.lock()
+        let decades: Int64 = 40 * 365 * 24 * 3600 * 1000
+        clock.advance(decades)
+        for _ in 0..<3 { _ = try vault.unlock(pin: pins.other) }
+        clock.advance(-decades)
+        XCTAssertEqual(try vault.unlock(pin: pins.main), .lockedOut(until: clock.now + 5000))
+        clock.advance(5000)
+        XCTAssertEqual(try vault.unlock(pin: pins.main), .success)
+    }
+
+    func testTheDuressPinCanNeverEqualThePin() throws {
+        let vault = try vault()
+        let third = pins.main + "3"
+        try vault.setUp(pin: pins.main)
+        XCTAssertNil(try vault.setDuressPin(current: pins.main, duress: pins.other))
+        XCTAssertEqual(try vault.changePin(current: pins.main, new: pins.other), .sameAsPin)
+        XCTAssertNil(try vault.changePin(current: pins.main, new: third))
+        XCTAssertEqual(try vault.setDuressPin(current: third, duress: third), .sameAsPin)
+        vault.lock()
+        XCTAssertEqual(try vault.unlock(pin: third), .success)
+    }
 }

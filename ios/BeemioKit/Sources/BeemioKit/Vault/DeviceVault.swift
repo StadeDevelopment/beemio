@@ -100,7 +100,7 @@ final class DeviceVault {
     }
 
     var isUnlocked: Bool { dataKey != nil }
-    var lockoutUntil: Int64 { readMetadata()?.lockoutUntilMillis ?? 0 }
+    var lockoutUntil: Int64 { readSettledMetadata()?.lockoutUntilMillis ?? 0 }
     var hasDuressPin: Bool { readMetadata()?.duress != nil }
     var hasBiometric: Bool { readMetadata()?.biometric != nil }
 
@@ -121,7 +121,7 @@ final class DeviceVault {
     }
 
     func unlock(pin: String) throws -> UnlockResult {
-        guard var metadata = readMetadata() else { return presence == .absent ? .notSetUp : .damaged }
+        guard var metadata = readSettledMetadata() else { return presence == .absent ? .notSetUp : .damaged }
         guard metadata.lockoutUntilMillis <= clock() else { return .lockedOut(until: metadata.lockoutUntilMillis) }
         guard let device = try deviceKeys.load() else { return .deviceKeyMissing }
         if let duress = metadata.duress, try matches(duress, device, pin) {
@@ -136,7 +136,7 @@ final class DeviceVault {
     }
 
     func unlock(biometricSecret: SecretBytes) throws -> UnlockResult {
-        guard let metadata = readMetadata() else { return presence == .absent ? .notSetUp : .damaged }
+        guard let metadata = readSettledMetadata() else { return presence == .absent ? .notSetUp : .damaged }
         guard metadata.lockoutUntilMillis <= clock() else { return .lockedOut(until: metadata.lockoutUntilMillis) }
         guard let biometric = metadata.biometric, let salt = Data(hexadecimal: biometric.salt) else { return .biometricRejected }
         let elapsed = clock() - metadata.lastPinUnlockMillis
@@ -230,7 +230,7 @@ final class DeviceVault {
         _ change: (inout Metadata, SecretBytes, SecretBytes) throws -> PinProblem?
     ) throws -> PinProblem? {
         if let problem = PinRules.problem(with: replacement) { return problem }
-        guard var metadata = readMetadata(), let device = try deviceKeys.load() else { return .unavailable }
+        guard var metadata = readSettledMetadata(), let device = try deviceKeys.load() else { return .unavailable }
         guard metadata.lockoutUntilMillis <= clock() else { return .lockedOut }
         guard let key = try verify(&metadata, device, current) else { return .wrongPin }
         if let problem = try change(&metadata, device, key) { return problem }
@@ -285,6 +285,16 @@ final class DeviceVault {
     private func open(_ key: SecretBytes, _ sealed: Sealed, _ associated: Data) -> Data? {
         guard let nonce = Data(hexadecimal: sealed.nonce), let ciphertext = Data(hexadecimal: sealed.ciphertext) else { return nil }
         return BeemioCrypto.open(key, nonce: nonce, ciphertext, associated)
+    }
+
+    private func readSettledMetadata() -> Metadata? {
+        guard var metadata = readMetadata() else { return nil }
+        let longest = clock() + PinRules.lockoutSeconds(afterFailures: metadata.failedAttempts) * 1000
+        if metadata.lockoutUntilMillis > longest {
+            metadata.lockoutUntilMillis = longest
+            try? write(metadata)
+        }
+        return metadata
     }
 
     private func readMetadata() -> Metadata? {
