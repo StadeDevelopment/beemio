@@ -108,7 +108,7 @@ final class BeamTests: NodeTestCase {
         let all = try await devices(["Sender", "Stranger"], network)
         let contents = try CoreCrypto.randomBytes(400_000)
         let code = try await publish(all[0], contents)
-        await network.cutNextConnections(afterFrames: [2])
+        await network.cutNextConnections(afterFrames: [3])
         try await all[1].node.openBeam(code: code)
         _ = try await all[1].wait("offer") { $0.offerQuestion != nil }
         await all[1].node.answerOffer(accept: true)

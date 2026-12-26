@@ -92,6 +92,11 @@ public actor LoopbackNetwork {
     private var authorizedClients = [Data: Data]()
     private var cuts = [Int]()
     public private(set) var dialed = 0
+    private var isReachable = true
+
+    public func setReachable(_ reachable: Bool) {
+        isReachable = reachable
+    }
 
     public func cutNextConnections(afterFrames frames: [Int]) {
         cuts += frames
@@ -120,7 +125,7 @@ public actor LoopbackNetwork {
     public var privateServices: Int { authorizedClients.count }
 
     public func dial(_ key: Data, client: Data? = nil) async throws -> any Connection {
-        guard authorizedClients[key] == client, let listener = listeners[key] else { throw TransportFailure.unreachable }
+        guard isReachable, authorizedClients[key] == client, let listener = listeners[key] else { throw TransportFailure.unreachable }
         dialed += 1
         let (left, right) = await PipeEnd.pair()
         if !cuts.isEmpty { await right.cut(afterReceiving: cuts.removeFirst()) }

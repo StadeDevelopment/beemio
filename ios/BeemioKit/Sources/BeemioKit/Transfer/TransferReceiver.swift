@@ -91,6 +91,8 @@ private actor ReceiveSession {
     private let onProgress: @Sendable (TransferProgress) async -> Void
     private var record: ResumeRecord
     private var part: StagedFile?
+    private var ahead: Task<Data?, any Error>?
+    private var isWithdrawn = false
     private var done: Int64 = 0
     private var total: Int64 = 0
 
@@ -120,6 +122,14 @@ private actor ReceiveSession {
         resuming parked: ResumeRecord?,
         decide: @escaping @Sendable (IncomingOffer) async -> OfferDecision
     ) async throws -> ReceiveOutcome {
+        defer { ahead?.cancel() }
+        return try await receive(resuming: parked, decide: decide)
+    }
+
+    private func receive(
+        resuming parked: ResumeRecord?,
+        decide: @escaping @Sendable (IncomingOffer) async -> OfferDecision
+    ) async throws -> ReceiveOutcome {
         let resumable = parked.flatMap { isConsistent($0) ? $0 : nil }
         if let parked, resumable == nil {
             await receiver.journal.forget(parked.key)
@@ -136,8 +146,16 @@ private actor ReceiveSession {
 
         let decision: OfferDecision
         do {
-            decision = try await withDeadline(receiver.timeouts.decision) { await decide(incoming) } ?? .decline(.timedOut)
-            try Task.checkCancellation()
+            if resumable == nil {
+                decision = try await answerUnlessWithdrawn(incoming, decide)
+                try Task.checkCancellation()
+                if isWithdrawn { return try await withdrawn() }
+            } else {
+                decision = try await withDeadline(receiver.timeouts.decision) { await decide(incoming) } ?? .decline(.timedOut)
+                try Task.checkCancellation()
+            }
+        } catch let failure where isWithdrawn {
+            throw failure
         } catch {
             if resumable != nil, await receiver.journal.isSuspending { return try await park(after: .connectionLost) }
             await abandon()
@@ -180,10 +198,59 @@ private actor ReceiveSession {
         }
     }
 
-    private func receiveFiles() async throws -> ReceiveOutcome {
+    private func answerUnlessWithdrawn(
+        _ incoming: IncomingOffer,
+        _ decide: @escaping @Sendable (IncomingOffer) async -> OfferDecision
+    ) async throws -> OfferDecision {
+        let limit = receiver.timeouts.decision
         let channel = channel
+        let answer = Task { try await withDeadline(limit) { await decide(incoming) } ?? .decline(.timedOut) }
+        ahead = Task {
+            let result: Result<Data?, any Error>
+            do { result = .success(try await channel.receive()) } catch { result = .failure(error) }
+            if !Task.isCancelled, Self.endsTheOffer(result) {
+                isWithdrawn = true
+                answer.cancel()
+            }
+            return try result.get()
+        }
+        return try await withTaskCancellationHandler {
+            do { return try await answer.value } catch where isWithdrawn { return .decline(.user) }
+        } onCancel: {
+            answer.cancel()
+        }
+    }
+
+    private func withdrawn() async throws -> ReceiveOutcome {
+        await abandon()
+        guard let bytes = try? await ahead?.value else { throw TransportFailure.connectionLost }
+        guard case .cancel(let reason) = try TransferMessage(decoding: bytes) else {
+            throw ProtocolFailure("unexpected message before an answer")
+        }
+        return .cancelled(reason)
+    }
+
+    private static func endsTheOffer(_ message: Result<Data?, any Error>) -> Bool {
+        guard case .success(let bytes?) = message else { return true }
+        guard case .cancel = try? TransferMessage(decoding: bytes) else { return false }
+        return true
+    }
+
+    private func nextMessage() async throws -> Data? {
+        let channel = channel
+        let waiting = ahead
+        ahead = nil
+        guard let waiting else {
+            return try await withDeadline(receiver.timeouts.idle) { try await channel.receive() } ?? nil
+        }
+        return try await withDeadline(receiver.timeouts.idle) {
+            try await withTaskCancellationHandler { try await waiting.value } onCancel: { waiting.cancel() }
+        } ?? nil
+    }
+
+    private func receiveFiles() async throws -> ReceiveOutcome {
         while true {
-            guard let bytes = try await withDeadline(receiver.timeouts.idle, { try await channel.receive() }) ?? nil else {
+            guard let bytes = try await nextMessage() else {
                 try Task.checkCancellation()
                 throw TransportFailure.connectionLost
             }

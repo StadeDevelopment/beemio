@@ -41,7 +41,7 @@ struct TransferSender: Sendable {
     ) async throws -> SendOutcome {
         do {
             return try await exchange(channel, files: files, offer: offer, onProgress: onProgress)
-        } catch is CancellationError {
+        } catch where error is CancellationError || Task.isCancelled {
             await Self.announce(.cancel(.user), on: channel)
             throw CancellationError()
         }
