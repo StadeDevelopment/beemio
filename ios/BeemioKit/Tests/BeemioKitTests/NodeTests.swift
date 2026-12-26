@@ -288,6 +288,19 @@ final class NodeTests: NodeTestCase {
         await close(all)
     }
 
+    func testARenamedOwnDeviceShowsItsNewName() async throws {
+        let all = try await devices(["A", "B"])
+        try await pair(all[0], all[1], .ownDevice)
+        try await all[1].node.rename("Renamed")
+        await all[0].node.syncDevices()
+        let first = await all[0].node.current
+        XCTAssertEqual(first.devices.map(\.label), ["Renamed"])
+        try await all[0].restart()
+        let again = await all[0].node.current
+        XCTAssertEqual(again.devices.map(\.label), ["Renamed"])
+        await close(all)
+    }
+
     func testContactsNeverReceiveTheRing() async throws {
         let all = try await devices(["A", "B"])
         try await pair(all[0], all[1], .contact)

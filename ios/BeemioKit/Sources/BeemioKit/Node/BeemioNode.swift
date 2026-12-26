@@ -416,7 +416,13 @@ public actor BeemioNode {
 
     func allPeers() -> [Peer] {
         guard let session else { return [] }
-        let direct = session.state.peers
+        let direct = session.state.peers.map { peer in
+            guard peer.kind == .ownDevice, let record = session.ring.state.records[peer.identity.fingerprint] else { return peer }
+            return Peer(
+                identity: peer.identity, label: record.label, platform: record.platform, kind: peer.kind,
+                onionKey: peer.onionKey, psk: peer.psk, pairedAt: peer.pairedAt
+            )
+        }
         let derived = (try? session.ring.derivedPeers(excluding: Set(direct.map(\.identity.fingerprint)))) ?? []
         return direct + derived
     }
