@@ -1,5 +1,8 @@
 package dev.stade.beemio.transport
 
+import java.net.Socket
+import java.net.InetSocketAddress
+import kotlinx.coroutines.runBlocking
 import java.net.InetAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,5 +45,17 @@ class LanLinkTest {
         assertNull(LanLink.decodeOffer(LanLink.none))
         assertTrue(LanLink.isProbe(LanLink.probe))
         assertFalse(LanLink.isProbe(byteArrayOf(0x01)))
+    }
+
+    @Test
+    fun theListenerAnswersBothAddressFamiliesItOffers() = runBlocking<Unit> {
+        val server = LanLink.listen()
+        try {
+            for (address in listOf("127.0.0.1", "::1")) {
+                Socket().use { it.connect(InetSocketAddress(ip(address), LanLink.portOf(server)), 5_000) }
+            }
+        } finally {
+            server.close()
+        }
     }
 }

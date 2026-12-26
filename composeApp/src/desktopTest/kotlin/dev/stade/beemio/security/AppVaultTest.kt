@@ -282,4 +282,28 @@ class AppVaultTest {
         now += 5_000
         assertEquals(UnlockResult.Success, v.unlock("482915"))
     }
+
+    @Test
+    fun thePinAndTheDuressPinCanNeverBecomeEqual() {
+        val v = vault()
+        v.setup("482915")
+        assertEquals(PinProblem.SameAsPin, v.setDuressPin("482915", "482915"))
+        assertEquals(null, v.setDuressPin("482915", "777777"))
+        assertEquals(PinProblem.SameAsPin, v.changePin("482915", "777777"))
+        assertEquals(UnlockResult.Success, v.unlock("482915"))
+        assertEquals(null, v.changePin("482915", "505050"))
+        assertEquals(PinProblem.SameAsPin, v.setDuressPin("505050", "505050"))
+        v.lock()
+        assertEquals(UnlockResult.Success, v.unlock("505050"))
+        assertEquals(UnlockResult.Duress, v.unlock("777777"))
+    }
+
+    @Test
+    fun aWrongCurrentPinNeverRevealsOrSetsADuressPin() {
+        val v = vault()
+        v.setup("482915")
+        assertEquals(PinProblem.WrongPin, v.setDuressPin("482916", "482915"))
+        assertFalse(v.hasDuressPin())
+        assertEquals(UnlockResult.Success, v.unlock("482915"))
+    }
 }
