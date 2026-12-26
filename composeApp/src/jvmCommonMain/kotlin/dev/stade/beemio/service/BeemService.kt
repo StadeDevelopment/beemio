@@ -250,8 +250,6 @@ class BeemService(
 
     private fun allPeers(): List<Peer> = synchronized(peers) { peers.toList() } + synchronized(ringPeers) { ringPeers.toList() }
 
-    private fun isRingPeer(key: String) = synchronized(ringPeers) { ringPeers.any { peerKey(it) == key } }
-
     private fun refreshRingPeers() {
         val direct = synchronized(peers) {
             peers.filter { it.kind == PairKind.OwnDevice && ring.isRemoved(peerKey(it)) }.forEach { it.psk.zero() }
@@ -625,23 +623,32 @@ class BeemService(
         val t = now()
         val out = ArrayList<PskCandidate>()
         synchronized(peers) {
-            for (p in peers) out += PskCandidate(peerKey(p), HandshakeMode.Trusted, p.psk, p.identity)
+            for (p in peers) out += PskCandidate(peerKey(p), HandshakeMode.Trusted, p.psk.copyOf(), p.identity)
         }
         synchronized(ringPeers) {
             for (p in ringPeers) {
                 val key = peerKey(p)
-                out += PskCandidate(key, HandshakeMode.Trusted, p.psk, p.identity)
+                out += PskCandidate(key, HandshakeMode.Trusted, p.psk.copyOf(), p.identity)
                 ring.previousPsk(key)?.let { out += PskCandidate(key, HandshakeMode.Trusted, it, p.identity) }
             }
         }
         beam?.takeIf { !it.used }?.let { b ->
-            out += PskCandidate(b.id, HandshakeMode.Beam, b.psk, null, b.identity)
+            out += PskCandidate(b.id, HandshakeMode.Beam, b.psk.copyOf(), null, b.identity)
         }
         synchronized(invites) {
             invites.entries.removeAll { it.value.isExpired(t) }
-            for ((ref, inv) in invites) out += PskCandidate(ref, HandshakeMode.Pairing, inv.psk, null)
+            for ((ref, inv) in invites) out += PskCandidate(ref, HandshakeMode.Pairing, inv.psk.copyOf(), null)
         }
         return out
+    }
+
+    private suspend fun answerHandshake(conn: Connection, id: Identity, accepts: (PskCandidate) -> Boolean = { true }): SecureChannel? {
+        var offered = emptyList<PskCandidate>()
+        try {
+            return SecureChannel.respond(conn, crypto, pq, id) { candidates().also { offered = it }.filter(accepts) }
+        } finally {
+            offered.forEach { it.psk.zero() }
+        }
     }
 
     private suspend fun onInbound(conn: Connection) {
@@ -655,7 +662,7 @@ class BeemService(
             return conn.close()
         }
         val attempt = try {
-            runCatching { SecureChannel.respond(conn, crypto, pq, id) { candidates() } }
+            runCatching { answerHandshake(conn, id) }
         } finally {
             inboundLimiter.release()
         }
@@ -904,7 +911,15 @@ class BeemService(
         }
     }
 
-    private suspend fun dialTrusted(peer: Peer): SecureChannel {
+    private fun trustedSecrets(key: String): List<ByteArray> {
+        synchronized(peers) { peers.firstOrNull { peerKey(it) == key }?.psk?.copyOf() }?.let { return listOf(it) }
+        val derived = synchronized(ringPeers) { ringPeers.firstOrNull { peerKey(it) == key }?.psk?.copyOf() } ?: return emptyList()
+        return listOfNotNull(derived, ring.previousPsk(key))
+    }
+
+    private suspend fun dialTrusted(known: Peer): SecureChannel {
+        val key = peerKey(known)
+        val peer = allPeers().firstOrNull { peerKey(it) == key } ?: error("not paired or locked")
         val onion = OnionAddress.fromPublicKey(crypto, peer.onionKey)
         return handshakeTrusted(peer) { tor.connect("tor://$onion:$ONION_VIRTUAL_PORT") ?: error("unreachable") }
     }
@@ -912,18 +927,22 @@ class BeemService(
     private suspend fun handshakeTrusted(peer: Peer, open: suspend () -> Connection): SecureChannel {
         val id = identity ?: error("locked")
         val key = peerKey(peer)
-        val psks = listOfNotNull(peer.psk, if (isRingPeer(key)) ring.previousPsk(key) else null)
-        var failure: Throwable? = null
-        for (psk in psks) {
-            val conn = open()
-            val attempt = runCatching {
-                SecureChannel.initiate(conn, crypto, pq, id, HandshakeMode.Trusted, psk, peer.identity.fingerprint(crypto))
+        val psks = trustedSecrets(key)
+        try {
+            var failure: Throwable? = null
+            for (psk in psks) {
+                val conn = open()
+                val attempt = runCatching {
+                    SecureChannel.initiate(conn, crypto, pq, id, HandshakeMode.Trusted, psk, peer.identity.fingerprint(crypto))
+                }
+                attempt.getOrNull()?.let { return it }
+                runCatching { conn.close() }
+                failure = attempt.exceptionOrNull()
             }
-            attempt.getOrNull()?.let { return it }
-            runCatching { conn.close() }
-            failure = attempt.exceptionOrNull()
+            throw failure ?: IllegalStateException("not paired or locked")
+        } finally {
+            psks.forEach { it.zero() }
         }
-        throw failure ?: IllegalStateException("unreachable")
     }
 
     private class DataChannel(val channel: SecureChannel, val lan: Boolean)
@@ -992,7 +1011,7 @@ class BeemService(
             val conn = withTimeoutOrNull(left) { LanLink.accept(server) } ?: return null
             val ch = runCatching {
                 withTimeoutOrNull(LAN_HELLO_TIMEOUT_MS) {
-                    SecureChannel.respond(conn, crypto, pq, id) { candidates().filter { it.ref == key } }
+                    answerHandshake(conn, id) { it.ref == key }
                 }
             }.getOrNull()
             if (ch != null && ch.candidateRef == key) {
