@@ -34,7 +34,7 @@ final class JourneyTests: BeemioUITestCase {
         app.activate()
         XCTAssertTrue(app.buttons["digit-0"].waitForExistence(timeout: 15))
         enter(pin + "0")
-        XCTAssertTrue(app.staticTexts["Wrong PIN"].waitForExistence(timeout: 10))
+        XCTAssertTrue(briefly("Wrong PIN", timeout: 10))
         enter(pin)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 15))
 

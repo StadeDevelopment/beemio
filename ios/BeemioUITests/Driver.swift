@@ -72,8 +72,16 @@ class BeemioUITestCase: XCTestCase {
     }
 
     func expectProblem(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 5))
+        XCTAssertTrue(briefly(text, timeout: 5))
         XCTAssertTrue(app.staticTexts[text].waitForNonExistence(timeout: 5))
+    }
+
+    func briefly(_ text: String, timeout: TimeInterval) -> Bool {
+        let end = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if app.staticTexts[text].exists { return true }
+        } while Date.now < end
+        return false
     }
 
     func answerNotificationQuestion() {

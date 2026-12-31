@@ -21,7 +21,7 @@ final class ScreenTests: BeemioUITestCase {
         XCTAssertTrue(app.buttons["lockNow"].waitForExistence(timeout: 20))
         app.buttons["lockNow"].tap()
         enter(old)
-        XCTAssertTrue(app.staticTexts["Wrong PIN"].waitForExistence(timeout: 15))
+        XCTAssertTrue(briefly("Wrong PIN", timeout: 15))
         enter(next)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 20))
         reset()
@@ -178,13 +178,13 @@ final class ScreenTests: BeemioUITestCase {
             XCTAssertTrue(labelled.contains(button.frame), "unlabelled button on \(screen) at \(button.frame)")
         }
         let tabBar = tabArea
-        let contrast = try ScreenContrast(app)
         try app.performAccessibilityAudit(for: checks) { issue in
             guard let element = issue.element else {
                 print("AUDIT \(screen): \(issue.detailedDescription)")
                 return false
             }
-            let measured = issue.auditType == .contrast ? contrast.ratio(in: Self.textArea(of: element.frame)) : 0
+            let frame = element.frame
+            let measured = issue.auditType == .contrast ? (try? ScreenContrast(self.app))?.ratio(in: Self.textArea(of: frame)) ?? 0 : 0
             let isExempt = switch issue.auditType {
             case .contrast:
                 !element.isEnabled || tabBar.contains(CGPoint(x: element.frame.midX, y: element.frame.midY))
@@ -192,7 +192,7 @@ final class ScreenTests: BeemioUITestCase {
             case .hitRegion: [.textField, .textView, .other].contains(element.elementType)
             default: false
             }
-            print("AUDIT\(isExempt ? " exempt" : "") \(screen): \(issue.compactDescription) \(element.elementType.rawValue) \(element.identifier) \(element.label) \(measured)")
+            print("AUDIT\(isExempt ? " exempt" : "") \(screen): \(issue.compactDescription) \(element.elementType.rawValue) \(element.identifier) \(element.label) \(measured) \(frame)")
             return isExempt
         }
     }
