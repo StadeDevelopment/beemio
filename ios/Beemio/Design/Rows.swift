@@ -245,7 +245,9 @@ struct SwitchRow: View {
         }
         .buttonStyle(RowPressStyle(position: position, tone: palette.surfaceContainerHigh))
         .accessibilityRepresentation {
-            Toggle(isOn: $isOn) { Text(title + ", " + subtitle) }.accessibilityIdentifier(identifier)
+            Toggle(isOn: $isOn) { EmptyView() }
+                .accessibilityLabel(title + ", " + subtitle)
+                .accessibilityIdentifier(identifier)
         }
     }
 }
