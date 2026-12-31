@@ -1,5 +1,6 @@
 import StadeUI
 import SwiftUI
+import UIKit
 
 extension StadePalette {
     var primaryContainer: TonePair { TonePair(0xe2e2e2, 0x2c2c2c) }
@@ -73,35 +74,36 @@ enum TypeStyle {
         }
     }
 
-    var textStyle: Font.TextStyle {
+    private var textStyle: UIFont.TextStyle {
         switch self {
         case .headlineLarge: .largeTitle
-        case .headlineMedium, .headlineSmall: .title
+        case .headlineMedium, .headlineSmall: .title1
         case .titleLarge: .title2
         case .titleMedium: .headline
         case .bodyLarge: .callout
         case .titleSmall, .bodyMedium, .labelLarge: .subheadline
         case .bodySmall: .footnote
-        case .labelMedium: .caption
-        case .labelSmall: .caption2
+        case .labelMedium, .labelSmall: .caption1
         }
+    }
+
+    func size(at typeSize: DynamicTypeSize) -> CGFloat {
+        size * Self.systemSize(textStyle, UIContentSizeCategory(typeSize)) / Self.systemSize(textStyle, .large)
+    }
+
+    private static func systemSize(_ style: UIFont.TextStyle, _ category: UIContentSizeCategory) -> CGFloat {
+        UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: category)).pointSize
     }
 }
 
 private struct Typography: ViewModifier {
-    @ScaledMetric private var size: CGFloat
-    private let style: TypeStyle
-    private let design: Font.Design
-
-    init(_ style: TypeStyle, _ design: Font.Design) {
-        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.textStyle)
-        self.style = style
-        self.design = design
-    }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let style: TypeStyle
+    let design: Font.Design
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: size, weight: style.weight, design: design))
+            .font(.system(size: style.size(at: typeSize), weight: style.weight, design: design))
             .tracking(style.tracking)
             .lineSpacing(style.lineSpacing)
     }
@@ -109,7 +111,7 @@ private struct Typography: ViewModifier {
 
 extension View {
     func typography(_ style: TypeStyle, design: Font.Design = .default) -> some View {
-        modifier(Typography(style, design))
+        modifier(Typography(style: style, design: design))
     }
 }
 

@@ -73,7 +73,7 @@ struct HomeActionBar: View {
         return Button { onSelect(destination) } label: {
             VStack(spacing: 3) {
                 Icon(destination.icon(isSelected: isSelected), size: 21)
-                Text(model.strings(destination.title)).typography(.labelSmall).lineLimit(1).minimumScaleFactor(0.6)
+                Text(model.strings(destination.title)).typography(.labelSmall).lineLimit(1).minimumScaleFactor(0.4)
             }
             .foregroundStyle(isSelected ? palette.onBackground.color : palette.onSurfaceVariant.color)
             .padding(8)
@@ -81,7 +81,6 @@ struct HomeActionBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ShrinkStyle(scale: 0.92))
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityShowsLargeContentViewer()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tab-" + destination.rawValue)
@@ -93,17 +92,11 @@ struct ScreenTitle<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                text.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                trailing
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                text
-                trailing
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        AdaptiveRow(spreads: true) {
+            text
+            trailing
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 28)
         .padding(.trailing, 16)
         .padding(.top, 24)
@@ -161,12 +154,11 @@ struct TorChip: View {
                 .opacity(isPulsing && isDimmed && !reduceMotion ? 0.35 : 1)
                 .animation(isPulsing ? .linear(duration: 0.9).repeatForever(autoreverses: true) : .default, value: isDimmed)
                 .onAppear { isDimmed = true }
-            Text(model.torStatus).typography(.labelMedium).foregroundStyle(palette.onBackground.color).lineLimit(1)
+            Text(model.torStatus).typography(.labelMedium).foregroundStyle(palette.onBackground.color)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background(palette.surfaceContainerHigh.color, in: Capsule())
-        .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("torChip")
     }

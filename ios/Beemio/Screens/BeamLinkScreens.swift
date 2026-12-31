@@ -11,11 +11,7 @@ struct BeamCreateCard: View {
         CardSurface {
             Text(model.strings(.beamTitle)).typography(.titleMedium)
             Text(model.strings(.beamBody)).typography(.bodySmall).foregroundStyle(palette.onSurfaceVariant.color)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { chips }
-                VStack(alignment: .leading, spacing: 0) { chips }
-            }
-            .padding(.top, 10)
+            AdaptiveRow(columnSpacing: 0) { chips }.padding(.top, 10)
             Button(model.strings(.beamCreate)) { Task { await model.createBeam(lifetime) } }
                 .buttonStyle(.capsule(.secondary))
                 .disabled(!model.canSend)

@@ -76,10 +76,7 @@ struct DialogCard<Content: View, Actions: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: height)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { actions }
-                VStack(alignment: .trailing, spacing: 4) { actions }
-            }
+            AdaptiveRow(columnSpacing: 4, alignment: .trailing) { actions }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .typography(.bodyMedium)

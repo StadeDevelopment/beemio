@@ -120,6 +120,7 @@ struct EdgeBack: ViewModifier {
                     })
                     .accessibilityHidden(true)
             }
+            .accessibilityElement(children: .contain)
             .accessibilityAction(.escape, action)
     }
 }

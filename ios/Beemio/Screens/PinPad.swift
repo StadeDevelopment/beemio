@@ -163,7 +163,7 @@ private struct PinKeypad: View {
                         .accessibilityIdentifier("pinContinue")
                 } else if let onCancel {
                     key(tone: palette.surfaceContainerHigh, action: onCancel) {
-                        Text(model.strings(.cancel)).typography(.labelLarge).lineLimit(1).minimumScaleFactor(0.6).padding(4)
+                        Text(model.strings(.cancel)).typography(.labelLarge).lineLimit(1).minimumScaleFactor(0.4).padding(4)
                     }
                     .accessibilityIdentifier("pinCancel")
                 } else {
@@ -195,7 +195,6 @@ private struct PinKeypad: View {
             label().frame(width: size, height: size).background(tone.color, in: Circle()).contentShape(Circle())
         }
         .buttonStyle(StadePressStyle())
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
