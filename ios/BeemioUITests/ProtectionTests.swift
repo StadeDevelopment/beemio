@@ -18,6 +18,18 @@ final class ProtectionTests: BeemioUITestCase {
         }
     }
 
+    private func waitUntilTheScreenStandsStill() {
+        let end = Date.now.addingTimeInterval(10)
+        var last = Data(), repeats = 0
+        while repeats < 3, Date.now < end {
+            let shown = XCUIScreen.main.screenshot().pngRepresentation
+            repeats = shown == last ? repeats + 1 : 0
+            last = shown
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertEqual(repeats, 3)
+    }
+
     func testBiometricUnlock() throws {
         setBiometricsEnrolled(true)
         defer { setBiometricsEnrolled(false) }
@@ -32,6 +44,7 @@ final class ProtectionTests: BeemioUITestCase {
         answerBiometrics(matching: true)
         let isOn = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: toggle)
         wait(for: [isOn], timeout: 10)
+        waitUntilTheScreenStandsStill()
         while !app.buttons["lockNow"].isHittable { app.swipeDown() }
         app.buttons["lockNow"].tap()
         XCTAssertTrue(app.buttons["digit-0"].waitForExistence(timeout: 15))

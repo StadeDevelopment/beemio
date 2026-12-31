@@ -137,6 +137,7 @@ final class ScreenTests: BeemioUITestCase {
             tab(0)
             openSettings(row)
             try audit(row)
+            if row == "network" { checkTheSpokenSwitch() }
         }
         tab(0)
         app.swipeUp()
@@ -155,6 +156,16 @@ final class ScreenTests: BeemioUITestCase {
         try audit("pair")
         goBack()
         reset()
+    }
+
+    private func checkTheSpokenSwitch() {
+        let boost = app.switches["lanBoost"]
+        XCTAssertEqual(
+            boost.label,
+            "Local network boost, When both devices are on the same Wi-Fi, send directly instead of through Tor. Still end-to-end "
+                + "encrypted; your local IP is shown only to the paired device. Turn it on on both devices."
+        )
+        XCTAssertEqual(boost.value as? String, "0")
     }
 
     private func audit(_ screen: String) throws {
