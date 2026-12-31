@@ -2,6 +2,8 @@ package dev.stade.beemio.security
 
 import dev.stade.beemio.crypto
 import dev.stade.beemio.crypto.KdfParams
+import dev.stade.beemio.interop.allowWritesIn
+import dev.stade.beemio.interop.refuseWritesIn
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -278,11 +280,11 @@ class AppVaultTest {
         now += 40L * 365 * 24 * 3600 * 1000
         repeat(3) { v.unlock("111111") }
         now -= 40L * 365 * 24 * 3600 * 1000
-        assertTrue(dir.setWritable(false))
+        refuseWritesIn(dir)
         try {
             assertTrue(v.lockoutUntilMillis() > now)
         } finally {
-            dir.setWritable(true)
+            allowWritesIn(dir)
         }
         assertEquals(now + 5_000, v.lockoutUntilMillis())
     }

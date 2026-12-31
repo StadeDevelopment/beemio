@@ -5,7 +5,9 @@ import dev.stade.beemio.crypto.KdfParams
 import dev.stade.beemio.interop.LoopbackNode
 import dev.stade.beemio.interop.LoopbackTransport
 import dev.stade.beemio.interop.MemorySettings
+import dev.stade.beemio.interop.allowWritesIn
 import dev.stade.beemio.interop.introduce
+import dev.stade.beemio.interop.refuseWritesIn
 import dev.stade.beemio.security.AppVault
 import dev.stade.beemio.security.DeviceKeyStore
 import dev.stade.beemio.security.FailingDeviceStore
@@ -43,7 +45,7 @@ class StorageFailureTest {
 
     @AfterTest
     fun cleanup() {
-        dir.setWritable(true)
+        allowWritesIn(dir)
         runBlocking { opened.forEach { it.close() } }
         root.deleteRecursively()
     }
@@ -57,14 +59,14 @@ class StorageFailureTest {
         s.completeOnboarding("Node", LoopbackNode.SYNTHETIC_PIN)
         s.reach("set up") { s.state.value.vault == VaultPhase.Unlocked }
         s.lockNow()
-        assertTrue(dir.setWritable(false))
+        refuseWritesIn(dir)
         for (pin in listOf(LoopbackNode.SYNTHETIC_PIN, "314159")) {
             s.unlock(pin)
             s.reach("an answer") { !s.state.value.unlocking }
             assertEquals(UnlockError.Storage, s.state.value.unlockError)
             assertEquals(VaultPhase.Locked, s.state.value.vault)
         }
-        dir.setWritable(true)
+        allowWritesIn(dir)
         s.unlock(LoopbackNode.SYNTHETIC_PIN)
         s.reach("unlocked") { s.state.value.vault == VaultPhase.Unlocked }
     }
@@ -74,13 +76,13 @@ class StorageFailureTest {
         val s = service(MemoryDeviceStore())
         s.completeOnboarding("Node", LoopbackNode.SYNTHETIC_PIN)
         s.reach("set up") { s.state.value.vault == VaultPhase.Unlocked }
-        assertTrue(dir.setWritable(false))
+        refuseWritesIn(dir)
         val answers = java.util.concurrent.CopyOnWriteArrayList<PinProblem?>()
         s.changePin(LoopbackNode.SYNTHETIC_PIN, "314159") { answers += it }
         s.setDuressPin(LoopbackNode.SYNTHETIC_PIN, "314159") { answers += it }
         s.reach("both answers") { answers.size == 2 }
         assertEquals(listOf<PinProblem?>(PinProblem.Storage, PinProblem.Storage), answers.toList())
-        dir.setWritable(true)
+        allowWritesIn(dir)
         s.lockNow()
         s.unlock(LoopbackNode.SYNTHETIC_PIN)
         s.reach("unlocked") { s.state.value.vault == VaultPhase.Unlocked }
@@ -105,19 +107,19 @@ class StorageFailureTest {
             a.setUp()
             b.setUp()
             introduce(a, b)
-            assertTrue(a.dir.setWritable(false))
+            refuseWritesIn(a.dir)
             a.service.renameDevice("Renamed")
             a.service.removePeer(a.state.peers.first().key)
             a.service.reach("both changes") { a.state.peers.isEmpty() && a.state.deviceLabel == "Renamed" }
             a.service.reach("a warning") { a.state.hasUnsavedChanges }
-            assertTrue(a.dir.setWritable(true))
+            allowWritesIn(a.dir)
             a.service.reach("a later save") { !a.state.hasUnsavedChanges }
             a.service.lockNow()
             a.unlock()
             assertEquals("Renamed", a.state.deviceLabel)
             assertTrue(a.state.peers.isEmpty())
         } finally {
-            a.dir.setWritable(true)
+            allowWritesIn(a.dir)
             a.service.close()
             b.service.close()
         }
