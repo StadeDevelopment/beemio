@@ -56,6 +56,7 @@ public actor BeemioNode {
     private var locking: Task<Void, Never>?
     private var saveRetry: Task<Void, Never>?
     private var isSyncing = false
+    private var isSyncWanted = false
     private var usesLocalNetwork = false
     private var savingFolder: URL?
     var beam: ActiveBeam?
@@ -349,9 +350,17 @@ public actor BeemioNode {
     }
 
     public func syncDevices() async {
+        isSyncWanted = true
         guard !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
+        while isSyncWanted {
+            isSyncWanted = false
+            await exchangeRingWithOwnDevices()
+        }
+    }
+
+    private func exchangeRingWithOwnDevices() async {
         let own = allPeers().filter { $0.kind == .ownDevice }
         var isAnySynced = false
         for peer in own where (try? await exchangeRing(with: peer)) != nil { isAnySynced = true }

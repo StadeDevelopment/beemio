@@ -115,6 +115,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 private const val SAVE_RETRY_MILLIS = 2_000L
@@ -201,6 +202,7 @@ class BeemService(
     private val ring = RingManager(crypto)
     private val ringPeers = mutableListOf<Peer>()
     private val syncLock = Mutex()
+    private val syncWanted = AtomicBoolean()
     private var ringLoop: Job? = null
     @Volatile private var lastSyncAt: Long? = null
     private val inboundLimiter = InboundAcceptLimiter { System.currentTimeMillis() }
@@ -1130,36 +1132,43 @@ class BeemService(
 
     private suspend fun syncRing() {
         if (identity == null || _state.value.tor.phase != TorPhase.Ready) return
-        if (!syncLock.tryLock()) return
-        try {
-            val targets = allPeers().filter {
-                it.kind == PairKind.OwnDevice && !it.onionKey.contentEquals(NO_ONION) && ring.isMember(peerKey(it))
+        syncWanted.set(true)
+        while (syncWanted.get()) {
+            if (!syncLock.tryLock()) return
+            try {
+                if (syncWanted.getAndSet(false)) exchangeRingWithOwnDevices()
+            } finally {
+                syncLock.unlock()
             }
-            var any = false
-            for (peer in targets) {
-                val ok = runCatching {
-                    val channel = dialTrusted(peer)
-                    try {
-                        val local = lock.withLock { ring.state } ?: return
-                        val self = ring.fingerprintOf(identity?.public ?: return)
-                        val merged = Ring.exchangeAsInitiator(channel, crypto, local, self, now())
-                        lock.withLock {
-                            if (ring.state == null) return
-                            ring.adopt(merged, now())
-                            afterRingChange()
-                        }
-                    } finally {
-                        channel.close()
+        }
+    }
+
+    private suspend fun exchangeRingWithOwnDevices() {
+        val targets = allPeers().filter {
+            it.kind == PairKind.OwnDevice && !it.onionKey.contentEquals(NO_ONION) && ring.isMember(peerKey(it))
+        }
+        var any = false
+        for (peer in targets) {
+            val ok = runCatching {
+                val channel = dialTrusted(peer)
+                try {
+                    val local = lock.withLock { ring.state } ?: return
+                    val self = ring.fingerprintOf(identity?.public ?: return)
+                    val merged = Ring.exchangeAsInitiator(channel, crypto, local, self, now())
+                    lock.withLock {
+                        if (ring.state == null) return
+                        ring.adopt(merged, now())
+                        afterRingChange()
                     }
-                }.isSuccess
-                any = any || ok
-            }
-            if (any) {
-                lastSyncAt = now()
-                publishIdentity()
-            }
-        } finally {
-            syncLock.unlock()
+                } finally {
+                    channel.close()
+                }
+            }.isSuccess
+            any = any || ok
+        }
+        if (any) {
+            lastSyncAt = now()
+            publishIdentity()
         }
     }
 
