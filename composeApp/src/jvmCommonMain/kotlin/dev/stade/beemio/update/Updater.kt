@@ -11,6 +11,7 @@ import java.io.OutputStream
 interface PlatformInstaller {
     val assetSuffix: String?
     val intelMac: Boolean get() = false
+    val updatesItself: Boolean get() = true
     fun install(file: File): Boolean
 }
 

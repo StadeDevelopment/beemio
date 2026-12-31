@@ -195,6 +195,8 @@ kotlin {
     }
 }
 
+val playStore = providers.gradleProperty("beemio.playStore").orNull == "true"
+
 android {
     namespace = "dev.stade.beemio"
     compileSdk = 36
@@ -207,6 +209,7 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "PLAY_STORE", playStore.toString())
     }
 
     val localProps = Properties().also { props ->
@@ -262,6 +265,9 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         jniLibs.useLegacyPackaging = true
         jniLibs.keepDebugSymbols += "**/libstade_core_ffi.so"
+    }
+    if (playStore) {
+        listOf("debug", "release").forEach { sourceSets[it].manifest.srcFile("src/androidPlayStore/AndroidManifest.xml") }
     }
     sourceSets["main"].jniLibs.srcDir(tasks.named("stageAndroidStadeCore"))
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("torAndroid/jniLibs"))

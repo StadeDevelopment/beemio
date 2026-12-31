@@ -66,6 +66,7 @@ import dev.stade.beemio.transport.LanLink
 import dev.stade.beemio.transport.Connection
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import dev.stade.beemio.update.PlatformInstaller
 import dev.stade.beemio.update.ReleaseManifest
 import dev.stade.beemio.update.UpdateRejected
 import dev.stade.beemio.update.Updater
@@ -173,6 +174,7 @@ class BeemService(
     private val vault: AppVault,
     private val biometric: BiometricGate,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val installer: PlatformInstaller = platformInstaller(),
     torFactory: (TransportSettings, OnionKeyStore) -> TransportPlugin
 ) : BeemController {
 
@@ -229,7 +231,7 @@ class BeemService(
         lockoutUntilMillis = vault.lockoutUntilMillis(),
         security = securityUi(),
         downloadDir = received.displayLocation,
-        update = UpdateUi(autoCheck = kv.read(KV_UPDATE_AUTO) == "1"),
+        update = UpdateUi(autoCheck = installer.updatesItself && kv.read(KV_UPDATE_AUTO) == "1", offered = installer.updatesItself),
         lanBoost = kv.read(KV_LAN_BOOST) == "1",
         bridges = settings.torBridges()
     )
@@ -1199,7 +1201,7 @@ class BeemService(
     }
 
     private val updater by lazy {
-        Updater(crypto, pq, { (tor as? TorTransport)?.socksProxyAddress() }, platformInstaller(), dir, APP_VERSION)
+        Updater(crypto, pq, { (tor as? TorTransport)?.socksProxyAddress() }, installer, dir, APP_VERSION)
     }
     @Volatile private var availableRelease: ReleaseManifest? = null
     @Volatile private var updateJob: Job? = null
@@ -1213,7 +1215,7 @@ class BeemService(
     override fun checkForUpdate() = runUpdateCheck(quiet = false)
 
     private fun runUpdateCheck(quiet: Boolean) {
-        if (updateJob?.isActive == true) return
+        if (!installer.updatesItself || updateJob?.isActive == true) return
         updateJob = scope.launch {
             if (!quiet) setUpdatePhase(UpdatePhase.Checking)
             try {
@@ -1255,6 +1257,7 @@ class BeemService(
     }
 
     override fun setAutoUpdateCheck(enabled: Boolean) {
+        if (!installer.updatesItself) return
         kv.write(KV_UPDATE_AUTO, if (enabled) "1" else "0")
         _state.update { it.copy(update = it.update.copy(autoCheck = enabled)) }
         if (enabled && _state.value.tor.phase == TorPhase.Ready) maybeAutoCheck()

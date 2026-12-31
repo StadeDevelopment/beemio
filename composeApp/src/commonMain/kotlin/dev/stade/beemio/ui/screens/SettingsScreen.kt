@@ -525,7 +525,7 @@ internal fun AboutPage(bottomPadding: Dp, state: BeemUiState, controller: BeemCo
         )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 32.dp)) {
             item { AboutHeader() }
-            item { UpdatesSection(state.update, controller) }
+            if (state.update.offered) item { UpdatesSection(state.update, controller) }
             item {
                 SettingsSpacer()
                 SettingsGroup {

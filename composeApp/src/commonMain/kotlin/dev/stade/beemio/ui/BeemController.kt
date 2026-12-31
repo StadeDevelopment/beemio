@@ -33,7 +33,7 @@ sealed interface UpdatePhase {
     data class Failed(val untrusted: Boolean) : UpdatePhase
 }
 
-data class UpdateUi(val phase: UpdatePhase = UpdatePhase.Idle, val autoCheck: Boolean = false)
+data class UpdateUi(val phase: UpdatePhase = UpdatePhase.Idle, val autoCheck: Boolean = false, val offered: Boolean = true)
 
 data class IncomingTextUi(val id: Long, val peerLabel: String, val text: String)
 

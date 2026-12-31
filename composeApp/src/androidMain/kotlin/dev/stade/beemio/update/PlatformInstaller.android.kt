@@ -2,6 +2,7 @@ package dev.stade.beemio.update
 
 import android.content.Intent
 import androidx.core.content.FileProvider
+import dev.stade.beemio.BuildConfig
 import dev.stade.beemio.requireAppContext
 import java.io.File
 
@@ -10,8 +11,9 @@ actual fun platformInstaller(): PlatformInstaller = AndroidInstaller
 private object AndroidInstaller : PlatformInstaller {
 
     override val assetSuffix: String = ".apk"
+    override val updatesItself: Boolean = !BuildConfig.PLAY_STORE
 
-    override fun install(file: File): Boolean = runCatching {
+    override fun install(file: File): Boolean = updatesItself && runCatching {
         val context = requireAppContext()
         val uri = FileProvider.getUriForFile(context, context.packageName + ".updates", file)
         val intent = Intent(Intent.ACTION_VIEW)
