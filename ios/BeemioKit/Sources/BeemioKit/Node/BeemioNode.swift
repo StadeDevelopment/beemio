@@ -356,8 +356,12 @@ public actor BeemioNode {
         var isAnySynced = false
         for peer in own where (try? await exchangeRing(with: peer)) != nil { isAnySynced = true }
         guard isAnySynced, session != nil else { return }
-        snapshot.syncedAt = Date(timeIntervalSince1970: TimeInterval(seconds))
+        markSynced()
         publish()
+    }
+
+    private func markSynced() {
+        snapshot.syncedAt = Date(timeIntervalSince1970: TimeInterval(seconds))
     }
 
     public func setLocalNetwork(enabled: Bool) {
@@ -621,7 +625,7 @@ public actor BeemioNode {
                 session!.state.peers.removeAll { $0.identity.fingerprint == fingerprint }
                 session!.state.peers.append(peer)
             }
-            if kind == .ownDevice { try? await shareRing(channel, isInitiator: isInitiator) }
+            if kind == .ownDevice, (try? await shareRing(channel, isInitiator: isInitiator)) != nil, session != nil { markSynced() }
             snapshot.pairing = .paired(label: peer.label)
         case .declined, .peerDeclined: snapshot.pairing = .failed(.declined)
         case .timedOut: snapshot.pairing = .failed(.timedOut)
@@ -647,10 +651,10 @@ public actor BeemioNode {
         if isInitiator {
             guard let state = session?.ring.state else { return }
             try await channel.send(Ring.encode(state))
-            guard let reply = try await withDeadline(.seconds(60), { try await channel.receive() }) ?? nil else { return }
+            guard let reply = try await withDeadline(.seconds(60), { try await channel.receive() }) ?? nil else { throw TransportFailure.connectionLost }
             try adopt(try Ring.decode(reply))
         } else {
-            guard let first = try await withDeadline(.seconds(60), { try await channel.receive() }) ?? nil else { return }
+            guard let first = try await withDeadline(.seconds(60), { try await channel.receive() }) ?? nil else { throw TransportFailure.connectionLost }
             try await answerRing(channel, first)
         }
     }

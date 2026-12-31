@@ -18,6 +18,26 @@ final class DeviceStateTests: NodeTestCase {
         await close(all)
     }
 
+    func testPairingOwnDevicesCountsAsTheFirstSyncOnBoth() async throws {
+        let all = try await devices(["A", "B"])
+        try await pair(all[0], all[1], .ownDevice)
+        for device in all {
+            let paired = try await device.wait("paired") { $0.syncedAt != nil }
+            XCTAssertEqual(paired.syncedAt, Date(timeIntervalSince1970: TimeInterval(device.clock.now / 1000)))
+        }
+        await close(all)
+    }
+
+    func testPairingAContactDoesNotCountAsASync() async throws {
+        let all = try await devices(["A", "B"])
+        try await pair(all[0], all[1], .contact)
+        for device in all {
+            let synced = await device.node.current.syncedAt
+            XCTAssertNil(synced)
+        }
+        await close(all)
+    }
+
     func testAnUnreachableDeviceDoesNotCountAsSynced() async throws {
         let network = LoopbackNetwork()
         let all = try await devices(["A", "B"], network)
@@ -30,6 +50,22 @@ final class DeviceStateTests: NodeTestCase {
         await all[0].node.syncDevices()
         let after = await all[0].node.current.syncedAt
         XCTAssertEqual(after, first)
+        await close(all)
+    }
+
+    func testADeviceThatHangsUpWithoutAnsweringDoesNotCountAsSynced() async throws {
+        let network = LoopbackNetwork()
+        let all = try await devices(["A", "B"], network)
+        try await pair(all[0], all[1], .ownDevice)
+        let first = try await all[0].wait("first sync") { $0.syncedAt != nil }.syncedAt
+        all[0].clock.advance(120_000)
+        await network.cutNextConnections(afterFrames: [2])
+        await all[0].node.syncDevices()
+        let after = await all[0].node.current.syncedAt
+        XCTAssertEqual(after, first)
+        await all[0].node.syncDevices()
+        let later = await all[0].node.current.syncedAt
+        XCTAssertNotEqual(later, first)
         await close(all)
     }
 

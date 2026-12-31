@@ -61,7 +61,7 @@ extension BeemioNode {
         try await channel.send(TextMessage.receipt)
         guard session != nil else { return }
         let id = UUID()
-        let size = Int64(message.count)
+        let size = Int64(text.utf8.count)
         snapshot.transfers.insert(TransferSummary(
             id: id, direction: .incoming, peerLabel: peer.label, firstName: Self.preview(text), fileCount: 1,
             totalBytes: size, bytesDone: size, status: .done

@@ -17,6 +17,8 @@ final class TextTests: NodeTestCase {
         XCTAssertEqual(got.texts.map(\.text), [text])
         XCTAssertEqual(got.texts.map(\.peerLabel), ["Phone"])
         XCTAssertEqual(got.transfers.first?.status, .done)
+        XCTAssertEqual(got.transfers.first?.totalBytes, Int64(text.utf8.count))
+        XCTAssertEqual(got.transfers.first?.bytesDone, Int64(text.utf8.count))
         await all[1].node.dismissText(got.texts[0].id)
         let left = await all[1].node.current.texts
         XCTAssertTrue(left.isEmpty)
