@@ -143,6 +143,9 @@ class StorageFailureTest {
             a.service.shareText("synthetic")
             a.service.sendText(a.state.peers.first().key)
             b.until("the text arrived") { b.state.incomingTexts.isNotEmpty() }
+            val received = b.state.transfers.first()
+            assertEquals("synthetic".length.toLong(), received.totalBytes)
+            assertEquals("synthetic".length.toLong(), received.bytesDone)
         } finally {
             a.service.close()
             b.service.close()

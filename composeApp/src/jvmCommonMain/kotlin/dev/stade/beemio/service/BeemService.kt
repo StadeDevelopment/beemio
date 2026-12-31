@@ -1299,8 +1299,9 @@ class BeemService(
         if (text.isBlank()) return
         channel.send(TextBeam.received)
         val tid = ids.incrementAndGet()
+        val bytes = text.encodeToByteArray().size.toLong()
         upsertTransfer(
-            TransferUi(tid, TransferDirection.Incoming, peer.label, 1, first.size.toLong(), first.size.toLong(),
+            TransferUi(tid, TransferDirection.Incoming, peer.label, 1, bytes, bytes,
                 TransferStatus.Done, textPreview(text))
         )
         _state.update { s ->
