@@ -12,28 +12,30 @@ struct CodeScanner: View {
 
     var body: some View {
         if AVCaptureDevice.default(for: .video) == nil {
-            Notice(title: model.strings(.enterCode), message: model.strings(.cameraMissing), systemImage: "video.slash.fill")
-                .accessibilityIdentifier("cameraMissing")
+            WarningRow(text: model.strings(.cameraMissing)).accessibilityIdentifier("cameraMissing")
         } else {
             switch status {
             case .authorized:
                 CameraView(onCode: onCode)
                     .frame(maxWidth: .infinity)
                     .aspectRatio(1, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: StadeRadius.large, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                     .accessibilityLabel(model.strings(.enterCodeHint))
             case .notDetermined:
-                Notice(title: model.strings(.enterCode), message: model.strings(.cameraReason), systemImage: "camera.fill")
                 Button(model.strings(.cameraAllow)) {
                     Task { status = await AVCaptureDevice.requestAccess(for: .video) ? .authorized : .denied }
                 }
-                .buttonStyle(StadeFilledButtonStyle(.tonal))
+                .buttonStyle(.capsule())
+                .frame(maxWidth: .infinity, minHeight: 160)
+                .accessibilityIdentifier("cameraAllow")
             default:
-                Notice(title: model.strings(.enterCode), message: model.strings(.cameraDenied), systemImage: "video.slash.fill")
-                Button(model.strings(.openSettings)) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                VStack(spacing: 12) {
+                    WarningRow(text: model.strings(.cameraDenied))
+                    Button(model.strings(.openSettings)) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .buttonStyle(.capsule(.secondary))
                 }
-                .buttonStyle(StadeFilledButtonStyle(.tonal))
             }
         }
     }

@@ -12,6 +12,21 @@ public enum TransportAvailability: Equatable, Sendable {
     case ready
 }
 
+public enum TransportState: Equatable, Sendable {
+    case off
+    case starting(percent: Int)
+    case publishing
+    case online
+    case suspended
+    case failed(TransportProblem)
+}
+
+public enum TransportProblem: Equatable, Sendable {
+    case clock
+    case noNetwork
+    case other
+}
+
 public enum TransportFailure: Error, Equatable, Sendable {
     case notIncluded
     case unreachable
@@ -36,7 +51,22 @@ public protocol BeemioTransport: Sendable {
     func dial(onionKey: Data) async throws -> any Connection
     func openPrivateService(authorizedClient: Data) async throws -> PrivateService
     func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection
+    func states() async -> AsyncStream<TransportState>
+    func suspend() async
+    func resume() async
     func stop() async
+}
+
+public extension BeemioTransport {
+    func states() async -> AsyncStream<TransportState> {
+        AsyncStream { feed in
+            feed.yield(availability == .ready ? .online : .off)
+            feed.finish()
+        }
+    }
+
+    func suspend() async {}
+    func resume() async {}
 }
 
 public struct UnavailableTransport: BeemioTransport {

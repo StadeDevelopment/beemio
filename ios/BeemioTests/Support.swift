@@ -28,6 +28,18 @@ final class MemoryBiometricVault: BiometricVault, @unchecked Sendable {
     }
 }
 
+@MainActor
+final class RecordingAnnouncer: Announcer {
+    var onAnswer: ((Bool) -> Void)?
+    private(set) var shown = [Announcement]()
+    private(set) var isPrepared = false
+
+    func prepare() async { isPrepared = true }
+    func show(_ announcement: Announcement) { shown.append(announcement) }
+    func withdraw(_ kind: Announcement.Kind) { shown.removeAll { $0.kind == kind } }
+    func withdrawAll() { shown.removeAll() }
+}
+
 final class ManualClock: @unchecked Sendable {
     private let lock = NSLock()
     private var value = Int64(Date().timeIntervalSince1970 * 1000)
@@ -41,23 +53,24 @@ final class ManualClock: @unchecked Sendable {
 final class Phone {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("beemio-" + UUID().uuidString)
     let biometrics = MemoryBiometricVault()
+    let announcer = RecordingAnnouncer()
     let clock = ManualClock()
     let pin = String(Int.random(in: 10_000_000...49_999_999))
     let model: AppModel
 
-    init(_ network: LoopbackNetwork?, language: StadeLanguage = .english, stopGate: Gate? = nil) {
+    init(_ network: LoopbackNetwork?, language: StadeLanguage = .english, stopGate: Gate? = nil, transport given: (any BeemioTransport)? = nil) {
         let root = root
         let keys = MemoryDeviceKeys()
         let clock = clock
         let defaults = UserDefaults(suiteName: "beemio-tests-" + UUID().uuidString)!
         model = AppModel(
             makeNode: {
-                let transport: any BeemioTransport = network.map { network in
+                let transport: any BeemioTransport = given ?? network.map { network in
                     stopGate.map { SlowToStopTransport(network, gate: $0) } ?? LoopbackTransport(network) as any BeemioTransport
                 } ?? UnavailableTransport()
                 return try BeemioNode(root: root, deviceKeys: keys, transport: transport) { clock.now }
             },
-            biometrics: biometrics, defaults: defaults, clock: clock.clock
+            biometrics: biometrics, announcer: announcer, defaults: defaults, clock: clock.clock
         )
         model.language = language
     }

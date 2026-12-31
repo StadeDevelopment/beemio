@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 ios = Path(__file__).resolve().parent.parent
-sdk = ios.parent.parent / "apple-shared" / "Vendor" / "StadeCoreSDK"
+shared = ios.parent.parent / "apple-shared-tor"
+sdk = shared / "Vendor" / "StadeCoreSDK"
 shipped = ios.parent / "composeApp/src/commonMain/composeResources/files/licenses"
 registry = sorted((Path.home() / ".cargo/registry/src").glob("*/"))
 target = ios / "BeemioKit/Sources/BeemioKit/Resources/Licenses"
@@ -67,6 +68,18 @@ for coordinate in sorted(crates):
         "license": expression,
         "texts": [add(path) for path in files],
         "source": f"https://crates.io/crates/{name}/{version}",
+    })
+
+linked = {"tor": ("Tor", "BSD-3-Clause"), "openssl": ("OpenSSL", "Apache-2.0"), "libevent": ("libevent", "BSD-3-Clause")}
+for line in (shared / "Tor" / "SOURCES").read_text().splitlines():
+    name, version, source = line.split("|")[:3]
+    title, expression = linked[name]
+    entries.append({
+        "name": title,
+        "coordinate": f"{name}@{version}",
+        "license": expression,
+        "texts": [add(shared / "Vendor" / "CTor" / "licenses" / f"{name}.txt")],
+        "source": source,
     })
 
 entries.sort(key=lambda entry: (entry["coordinate"] not in ("beemio-ios", "stade-core"), entry["name"].lower(), entry["coordinate"]))

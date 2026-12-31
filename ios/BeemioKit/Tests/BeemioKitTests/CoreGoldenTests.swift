@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import StadeCrypto
+import StadeTor
 import XCTest
 @testable import BeemioKit
 

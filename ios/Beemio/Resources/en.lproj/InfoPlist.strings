@@ -1,2 +1,3 @@
 "NSCameraUsageDescription" = "Beemio uses the camera to scan the pairing code on your other device.";
 "NSFaceIDUsageDescription" = "Beemio uses Face ID to unlock without typing your PIN.";
+"NSLocalNetworkUsageDescription" = "Beemio sends directly to your paired device on the same Wi-Fi when you turn on Local network boost.";

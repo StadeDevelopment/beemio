@@ -16,11 +16,10 @@ extension BiometricAvailability {
         }
     }
 
-    var symbol: String {
+    var icon: BeemIcon {
         switch kind {
-        case .touchID: "touchid"
-        case .opticID: "opticid"
-        case .faceID, nil: "faceid"
+        case .touchID: .fingerprint
+        case .faceID, .opticID, nil: .faceID
         }
     }
 }

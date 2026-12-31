@@ -19,6 +19,9 @@ struct BeemioApp: App {
                 .environment(\.locale, model.language.locale)
                 .background(WindowBridge(style: model.theme.style) { model.recordActivity() })
                 .task { await model.start() }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+                    model.stopLingering()
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

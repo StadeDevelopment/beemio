@@ -12,7 +12,7 @@ class BeemioUITestCase: XCTestCase {
 
     func launch(_ language: String = "en", theme: String = "light", extra: [String] = []) {
         app.terminate()
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-ui.locale", language, "-ui.themeMode", theme, "-security.scramblePad", "YES"] + extra
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-ui.locale", language, "-ui.themeMode", theme, "-security.scramblePad", "YES", "-security.autoLock", "0"] + extra
         app.launch()
     }
 
@@ -22,7 +22,7 @@ class BeemioUITestCase: XCTestCase {
         if !start.waitForExistence(timeout: 10), app.buttons["reset"].exists {
             reveal(app.buttons["reset"])
             app.buttons["reset"].tap()
-            app.alerts.buttons["Reset and wipe"].tap()
+            app.buttons["dialogConfirm"].tap()
         }
         XCTAssertTrue(start.waitForExistence(timeout: 15))
     }
@@ -30,36 +30,63 @@ class BeemioUITestCase: XCTestCase {
     func createIdentity() {
         app.buttons["getStarted"].tap()
         enter(pin)
-        enter(pin)
+        enter(pin, submits: false)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 30))
+        answerNotificationQuestion()
     }
 
-    func enter(_ digits: String) {
+    func enter(_ digits: String, submits: Bool = true) {
         XCTAssertTrue(app.buttons["digit-0"].waitForExistence(timeout: 15))
         let frames = (0...9).map { app.buttons["digit-\($0)"].frame }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         for digit in digits.compactMap(\.wholeNumberValue) {
             origin.withOffset(CGVector(dx: frames[digit].midX, dy: frames[digit].midY)).tap()
         }
+        guard submits else { return }
         reveal(app.buttons["pinContinue"])
         app.buttons["pinContinue"].tap()
     }
 
     func tab(_ index: Int) {
-        (UIDevice.current.userInterfaceIdiom == .pad ? topTab(index) : app.tabBars.buttons.element(boundBy: index)).tap()
-    }
-
-    func topTab(_ index: Int) -> XCUIElement {
-        let kinds = [XCUIElement.ElementType.button, .cell, .radioButton, .tab].map(\.rawValue)
-        let name = ["Beam", "Devices", "Activity", "Settings"][index]
-        return app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", name, kinds)).firstMatch
+        app.buttons["tab-" + ["beam", "devices", "activity", "settings"][index]].tap()
     }
 
     var tabArea: CGRect {
-        guard UIDevice.current.userInterfaceIdiom == .pad else {
-            return app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .null
-        }
-        return (0..<4).map(topTab).filter(\.exists).reduce(CGRect.null) { $0.union($1.frame) }
+        let bar = element("homeBar")
+        return bar.exists ? bar.frame : .null
+    }
+
+    func goBack() {
+        app.buttons["back"].tap()
+    }
+
+    func openSettings(_ row: String) {
+        tab(3)
+        reveal(app.buttons[row])
+        app.buttons[row].tap()
+    }
+
+    func waitForTor() {
+        let ready = expectation(for: NSPredicate(format: "label IN {'Ready over Tor', 'Tor üzerinden hazır'}"), evaluatedWith: element("torChip"))
+        wait(for: [ready], timeout: 180)
+    }
+
+    func expectProblem(_ text: String) {
+        XCTAssertTrue(briefly(text, timeout: 5))
+        XCTAssertTrue(app.staticTexts[text].waitForNonExistence(timeout: 5))
+    }
+
+    func briefly(_ text: String, timeout: TimeInterval) -> Bool {
+        let end = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if app.staticTexts[text].exists { return true }
+        } while Date.now < end
+        return false
+    }
+
+    func answerNotificationQuestion() {
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if question.waitForExistence(timeout: 5) { question.buttons.element(boundBy: 1).tap() }
     }
 
     func reveal(_ element: XCUIElement) {
@@ -71,10 +98,11 @@ class BeemioUITestCase: XCTestCase {
     }
 
     func reset(confirm: String = "Reset and wipe") {
+        tab(0)
         tab(3)
         reveal(app.buttons["reset"])
         app.buttons["reset"].tap()
-        app.alerts.buttons[confirm].tap()
+        app.buttons[confirm].tap()
         XCTAssertTrue(app.buttons["getStarted"].waitForExistence(timeout: 15))
     }
 

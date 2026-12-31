@@ -1,2 +1,3 @@
 "NSCameraUsageDescription" = "Beemio, diğer cihazındaki eşleştirme kodunu okutmak için kamerayı kullanır.";
 "NSFaceIDUsageDescription" = "Beemio, PIN yazmadan açılmak için Face ID kullanır.";
+"NSLocalNetworkUsageDescription" = "Yerel ağ hızlandırmasını açtığında Beemio, aynı Wi-Fi'deki eşleşmiş cihazına doğrudan gönderir.";

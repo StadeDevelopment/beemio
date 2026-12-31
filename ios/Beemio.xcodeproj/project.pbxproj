@@ -333,6 +333,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beemio uses the camera to scan the pairing code on your other device.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Beemio uses Face ID to unlock without typing your PIN.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beemio sends directly to your paired device on the same Wi-Fi when you turn on Local network boost.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -356,6 +357,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Beemio uses the camera to scan the pairing code on your other device.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Beemio uses Face ID to unlock without typing your PIN.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Beemio sends directly to your paired device on the same Wi-Fi when you turn on Local network boost.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -450,7 +452,7 @@
 		};
 		4245454D490000000000005B = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../../apple-shared";
+			relativePath = "../../apple-shared-tor";
 		};
 		4245454D4900000000000064 = {
 			isa = XCSwiftPackageProductDependency;

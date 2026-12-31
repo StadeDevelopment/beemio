@@ -50,20 +50,6 @@ private final class HostedScreen {
         try await press(label, line: line) { $0.accessibilityLabel == label && $0.accessibilityTraits.contains(.button) }
     }
 
-    func confirm(_ title: String, line: UInt = #line) async throws {
-        for _ in 0..<300 {
-            if let alert = window.rootViewController?.presentedViewController as? UIAlertController,
-               let action = alert.actions.first(where: { $0.title == title }), let handler = action.value(forKey: "handler") {
-                await withCheckedContinuation { done in alert.dismiss(animated: false) { done.resume() } }
-                unsafeBitCast(handler as AnyObject, to: (@convention(block) (UIAlertAction) -> Void).self)(action)
-                return
-            }
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        XCTFail("no question offers \(title)", line: line)
-        throw CancellationError()
-    }
-
     func close() {
         window.isHidden = true
         window.rootViewController = nil
@@ -162,11 +148,37 @@ final class ScreenActionTests: XCTestCase {
 
     func testAnOwnDeviceIsRemovedAfterConfirming() async throws {
         let (phone, other, first, second) = try await paired(.ownDevice)
-        let device = try HostedScreen(NavigationStack { DeviceScreen(device: phone.model.snapshot.devices[0]) }, phone)
-        try await device.press("remove")
-        try await device.confirm("Remove")
+        let device = try HostedScreen(DevicesScreen().dialogHost(), phone)
+        try await device.press("remove-own-0")
+        try await device.press("dialogConfirm")
         try await phone.wait("removal") { phone.model.snapshot.devices.isEmpty }
         await finish([phone, other], [first, second, device])
+    }
+
+    func testOneTapSendsTextAndFilesTogether() async throws {
+        let (phone, other, first, second) = try await paired()
+        phone.model.setDraft("synthetic text")
+        try await phone.add("note.txt", Data("synthetic".utf8))
+        let beam = try HostedScreen(BeamScreen(), phone)
+        try await beam.press("send-0")
+        try await phone.wait("text and offer") {
+            other.model.snapshot.texts.map(\.text) == ["synthetic text"] && other.model.snapshot.offerQuestion != nil
+        }
+        try await phone.wait("cleared page") { phone.model.draft == nil && phone.model.selection.isEmpty }
+        XCTAssertEqual(phone.model.toast?.text, "Beem'd!")
+        try await second.press("accept")
+        try await phone.wait("saved file") { other.model.received.count == 1 }
+        try await second.press("closeText")
+        try await phone.wait("closed text") { other.model.snapshot.texts.isEmpty }
+        await finish([phone, other], [first, second, beam])
+    }
+
+    func testAnOwnDeviceSyncsWithTheButton() async throws {
+        let (phone, other, first, second) = try await paired(.ownDevice)
+        let devices = try HostedScreen(DevicesScreen(), phone)
+        try await devices.press("syncNow")
+        try await phone.wait("sync time") { phone.model.snapshot.syncedAt != nil }
+        await finish([phone, other], [first, second, devices])
     }
 
     func testAFullDiskWhileUnlockingIsExplained() async throws {

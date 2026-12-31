@@ -26,13 +26,14 @@ final class ScreenshotTests: BeemioUITestCase {
         capture(prefix + "lock")
         enter(pin)
         XCTAssertTrue(app.buttons["chooseFiles"].waitForExistence(timeout: 20))
+        waitForTor()
         capture(prefix + "beam")
         for (screen, name) in [("openText", "text"), ("openBeam", "open-link")] {
             reveal(app.buttons[screen])
             app.buttons[screen].tap()
-            XCTAssertTrue(element("offline").waitForExistence(timeout: 5))
+            XCTAssertTrue(element(screen == "openText" ? "text" : "beamLink").waitForExistence(timeout: 5))
             capture(prefix + name)
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.buttons[screen == "openText" ? "closeText" : "dialogCancel"].tap()
         }
         tab(1)
         capture(prefix + "devices")
@@ -40,15 +41,20 @@ final class ScreenshotTests: BeemioUITestCase {
         app.buttons["pairDevice"].tap()
         XCTAssertTrue(element("qr").waitForExistence(timeout: 10))
         capture(prefix + "pair-show")
-        app.segmentedControls.buttons.element(boundBy: 1).tap()
+        app.buttons["enterCode"].tap()
         XCTAssertTrue(element("cameraMissing").waitForExistence(timeout: 5))
         capture(prefix + "pair-scan")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack()
         tab(2)
         capture(prefix + "activity")
         tab(3)
         capture(prefix + "settings")
         reveal(app.buttons["reset"])
-        capture(prefix + "settings-about")
+        capture(prefix + "settings-end")
+        for row in ["theme", "language", "network", "security", "about"] {
+            tab(0)
+            openSettings(row)
+            capture(prefix + row)
+        }
     }
 }

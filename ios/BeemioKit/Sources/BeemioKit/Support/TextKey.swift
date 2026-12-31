@@ -1,19 +1,18 @@
 public enum TextKey: String, CaseIterable, Sendable {
     case aboutDescription
+    case aboutSubtitle
     case accept
-    case activityEmptyBody
-    case activityEmptyTitle
+    case activityEmpty
     case addContact
     case autoLock
-    case autoLockHint
     case autoLockHours
     case autoLockImmediate
     case autoLockMinutes
     case autoLockNever
+    case autoLockSubtitle
     case back
     case beamBody
     case beamCancelled
-    case beamCareTitle
     case beamConnecting
     case beamCreate
     case beamDone
@@ -22,51 +21,57 @@ public enum TextKey: String, CaseIterable, Sendable {
     case beamField
     case beamInvalid
     case beamIsPairingCode
-    case beamLifetime
     case beamLinkElsewhere
     case beamLinkExpired
+    case beamOneDay
+    case beamOneHour
     case beamOpen
-    case beamOpenBody
     case beamOpenHint
+    case beamOpenTitle
     case beamPreparing
     case beamReadyHint
     case beamRejected
     case beamRetry
     case beamSending
     case beamShareWarning
+    case beamTenMinutes
     case beamTitle
     case beamUnreachable
     case beemId
-    case biometricBody
+    case beemd
     case biometricConfirm
     case biometricFailed
     case biometricInvalidated
     case biometricNotEnrolled
+    case biometricOff
+    case biometricOn
     case biometricPinRequired
+    case biometricUnlock
     case byStade
     case cameraAllow
     case cameraDenied
     case cameraMissing
-    case cameraReason
     case cancel
     case changePin
+    case changePinBody
+    case changesNotSaved
     case chooseFiles
+    case chooseFolder
     case choosePhotos
     case clear
     case close
     case codeField
     case confirm
+    case confirmDuressTitle
     case confirmPinBody
     case confirmPinTitle
     case connect
     case contacts
-    case continueLabel
     case copied
     case copy
     case currentPinBody
     case currentPinTitle
     case damagedBody
-    case damagedTitle
     case decline
     case delete
     case deleteDigit
@@ -76,26 +81,42 @@ public enum TextKey: String, CaseIterable, Sendable {
     case deviceName
     case digitsEntered
     case duressBody
+    case duressNotSet
     case duressPin
     case duressRemove
+    case duressReplace
     case duressSameAsPin
+    case duressSet
     case enterCode
     case enterCodeHint
     case expiredCode
     case expiresIn
     case fileCount
     case fileProblem
+    case folderProblem
+    case followUs
+    case forgotPin
     case fromPeer
+    case generatingKeys
     case getStarted
     case idExplainer
-    case incomingBody
+    case incomingFrom
+    case incomingRisky
     case incomingText
     case incomingTitle
+    case insideBeemio
     case invalidCode
+    case lanBoost
+    case lanBoostBody
     case language
+    case lastSync
+    case licenseCopyright
+    case licenseIncludes
+    case licenseName
     case licenses
     case licensesIntro
     case licensesSource
+    case licensesSubtitle
     case licensesText
     case licensesUnavailable
     case loading
@@ -104,31 +125,28 @@ public enum TextKey: String, CaseIterable, Sendable {
     case lockTitle
     case lockedOut
     case myDevices
+    case neverSynced
     case newPinBody
     case newPinTitle
     case noDevicesBody
     case noDevicesTitle
-    case offlineBody
-    case offlineCodeBody
-    case offlinePairing
-    case offlineTitle
+    case notificationHidden
     case ok
     case openSettings
     case operationFailed
-    case storageFailed
     case ownCode
     case pairConnecting
     case pairDeclined
     case pairDevice
     case pairNow
+    case pairOwnToggle
+    case pairPersonToggle
     case pairRejected
     case pairRemovedDevice
     case pairSuccess
     case pairTimedOut
     case pairUnreachable
     case pairedOn
-    case paste
-    case pinChanged
     case pinMismatch
     case pinTooShort
     case pinWrong
@@ -143,23 +161,32 @@ public enum TextKey: String, CaseIterable, Sendable {
     case reset
     case resetBody
     case resetConfirm
+    case resetSubtitle
     case resetTitle
+    case retryIn
     case riskyFile
-    case riskyFiles
     case sasBody
     case sasMatch
     case sasMismatch
     case sasTitle
     case save
+    case saveTo
+    case saveToBody
+    case scrambleOff
+    case scrambleOn
     case scramblePad
-    case scramblePadBody
     case screenCaptured
     case sectionAbout
+    case sectionAccount
     case sectionAppearance
     case sectionNetwork
+    case sectionReceiving
     case sectionSecurity
+    case securitySettings
+    case securitySettingsBody
     case send
     case sendTo
+    case setDuressBody
     case setDuressTitle
     case share
     case showCode
@@ -172,31 +199,37 @@ public enum TextKey: String, CaseIterable, Sendable {
     case statusResuming
     case statusTransferring
     case statusWaiting
+    case storageFailed
     case storageUnavailable
+    case syncNow
     case syncedTag
     case tabActivity
     case tabBeam
     case tabDevices
     case tabSettings
-    case textBody
+    case textAction
     case textHint
-    case textTitle
     case textTooLong
     case theme
     case themeDark
     case themeLight
     case themeSystem
     case toPeer
-    case torNotIncluded
+    case tooManyAttempts
+    case torBootstrapping
+    case torFailed
+    case torFailedClock
     case torReady
-    case tryAgain
-    case turnOff
-    case turnOn
+    case torStarting
     case useBiometric
+    case version
+    case viaLan
+    case waitingForTor
     case welcomeBody
     case welcomePointCrypto
-    case welcomePointOffline
+    case welcomePointTor
     case welcomePointVerify
     case welcomeTitle
+    case wrongCurrentPin
     case yourDevice
 }

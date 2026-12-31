@@ -10,8 +10,8 @@ let package = Package(
         .library(name: "BeemioTesting", targets: ["BeemioTesting"])
     ],
     dependencies: [
-        .package(path: "../../../apple-shared"),
-        .package(path: "../../../apple-shared/Vendor/StadeCoreSDK")
+        .package(name: "apple-shared", path: "../../../apple-shared-tor"),
+        .package(path: "../../../apple-shared-tor/Vendor/StadeCoreSDK")
     ],
     targets: [
         .target(
@@ -21,6 +21,7 @@ let package = Package(
                 .product(name: "StadeStorage", package: "apple-shared"),
                 .product(name: "StadeSecurity", package: "apple-shared"),
                 .product(name: "StadeUI", package: "apple-shared"),
+                .product(name: "StadeTor", package: "apple-shared"),
                 .product(name: "StadeCore", package: "StadeCoreSDK")
             ],
             resources: [

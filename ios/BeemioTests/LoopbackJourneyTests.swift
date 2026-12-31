@@ -53,7 +53,9 @@ final class LoopbackJourneyTests: XCTestCase {
         let other = Phone(network, language: .turkish)
         try await pair(phone, other)
         let target = phone.model.snapshot.devices[0].id
-        try await capture("test-transport-en-text", NavigationStack { TextScreen() }, phone.model)
+        phone.model.setDraft("Merhaba")
+        try await capture("test-transport-en-text", BeamScreen(), phone.model)
+        phone.model.setDraft(nil)
         let sent = await phone.model.send(text: "Merhaba 👋\nhttps://example.invalid", to: target)
         XCTAssertTrue(sent)
         try await phone.wait("text") { !other.model.snapshot.texts.isEmpty && phone.model.snapshot.transfers.first?.status == .done }
@@ -78,7 +80,7 @@ final class LoopbackJourneyTests: XCTestCase {
         try await phone.wait("link") { phone.model.snapshot.beam?.code != nil }
         let code = try XCTUnwrap(phone.model.snapshot.beam?.code)
         try await capture("test-transport-en-beam-link", BeamScreen(), phone.model)
-        try await capture("test-transport-tr-open-link", NavigationStack { OpenBeamScreen() }, other.model)
+        try await capture("test-transport-tr-open-link", OpenBeamDialog {}, other.model)
         await other.model.perform { try await $0.openBeam(code: code) }
         try await phone.wait("offer") { other.model.snapshot.offerQuestion != nil }
         XCTAssertTrue(other.model.received.isEmpty)

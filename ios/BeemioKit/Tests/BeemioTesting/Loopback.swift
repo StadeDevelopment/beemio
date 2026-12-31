@@ -237,3 +237,98 @@ public final class MemoryDeviceKeys: DeviceKeyStore, @unchecked Sendable {
         lock.withLock { stored = nil }
     }
 }
+
+public actor StagedTransport: BeemioTransport {
+    public nonisolated let availability = TransportAvailability.ready
+    private let inner: LoopbackTransport
+    private var feeds = [AsyncStream<TransportState>.Continuation]()
+    private var latest = TransportState.off
+    public private(set) var calls = [String]()
+
+    public init(_ network: LoopbackNetwork) {
+        inner = LoopbackTransport(network)
+    }
+
+    public func show(_ state: TransportState) {
+        latest = state
+        feeds.forEach { $0.yield(state) }
+    }
+
+    public func states() async -> AsyncStream<TransportState> {
+        let (states, feed) = AsyncStream.makeStream(of: TransportState.self, bufferingPolicy: .bufferingNewest(1))
+        feeds.append(feed)
+        feed.yield(latest)
+        return states
+    }
+
+    public func listen(as identity: OnionIdentity) async throws -> AsyncStream<any Connection> {
+        calls.append("listen")
+        return try await inner.listen(as: identity)
+    }
+
+    public func dial(onionKey: Data) async throws -> any Connection { try await inner.dial(onionKey: onionKey) }
+
+    public func openPrivateService(authorizedClient: Data) async throws -> PrivateService {
+        try await inner.openPrivateService(authorizedClient: authorizedClient)
+    }
+
+    public func dialPrivateService(onionKey: Data, authorization: SecretBytes) async throws -> any Connection {
+        try await inner.dialPrivateService(onionKey: onionKey, authorization: authorization)
+    }
+
+    public func suspend() async {
+        calls.append("suspend")
+        show(.suspended)
+    }
+
+    public func resume() async {
+        calls.append("resume")
+        show(.online)
+    }
+
+    public func stop() async {
+        calls.append("stop")
+        await inner.stop()
+    }
+}
+
+public actor LoopbackAir {
+    private var feeds = [UInt16: AsyncStream<any Connection>.Continuation]()
+    private var next: UInt16 = 40_000
+    public private(set) var connected = 0
+
+    public init() {}
+
+    func open() -> LanListener {
+        let (connections, feed) = AsyncStream.makeStream(of: (any Connection).self)
+        next += 1
+        feeds[next] = feed
+        return LanListener(port: next, connections: connections) { feed.finish() }
+    }
+
+    func connect(_ port: UInt16) async throws -> any Connection {
+        guard let feed = feeds[port] else { throw TransportFailure.unreachable }
+        connected += 1
+        let (left, right) = await PipeEnd.pair()
+        feed.yield(right)
+        return left
+    }
+}
+
+public struct LoopbackWifi: LocalNetwork {
+    private let air: LoopbackAir
+    private let isReachable: Bool
+
+    public init(_ air: LoopbackAir, isReachable: Bool = true) {
+        self.air = air
+        self.isReachable = isReachable
+    }
+
+    public func addresses() -> [Data] { [Data([192, 168, 1, 20])] }
+    public func listen() async throws -> LanListener { await air.open() }
+
+    public func connect(to address: Data, port: UInt16) async throws -> any Connection {
+        guard isReachable else { throw TransportFailure.unreachable }
+        return try await air.connect(port)
+    }
+}

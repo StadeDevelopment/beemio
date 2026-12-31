@@ -2,183 +2,310 @@ import BeemioKit
 import StadeUI
 import SwiftUI
 
-struct PinPad: View {
+struct PinScreen<Footer: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.stadePalette) private var palette
-    @ScaledMetric(relativeTo: .title) private var keySize: CGFloat = 72
-    @State private var pin = ""
-    @State private var digits = Array(1...9) + [0]
-    let title: String
-    let message: String
-    var problem: String?
-    var isDisabled = false
-    let onSubmit: (String) -> Void
+    @FocusState private var takesKeys: Bool
+    let title: String?
+    let subtitle: String
+    @Binding var pin: String
+    var error: String?
+    var status: String?
+    var isBusy = false
+    var isEnabled = true
+    var limit = PinRules.lengths.upperBound
+    var onCancel: (() -> Void)?
+    let onSubmit: () -> Void
+    @ViewBuilder var footer: Footer
 
     var body: some View {
-        VStack(spacing: 20) {
-            VStack(spacing: 8) {
-                Text(title).font(StadeFont.titleLarge).accessibilityAddTraits(.isHeader).accessibilityIdentifier("pinTitle")
-                Text(message).foregroundStyle(palette.onSurfaceVariant.color).fixedSize(horizontal: false, vertical: true)
-            }
-            .multilineTextAlignment(.center)
-            dots
-            ErrorText(text: problem ?? " ").multilineTextAlignment(.center).opacity(problem == nil ? 0 : 1).accessibilityHidden(problem == nil)
-            keys
-            Button(model.strings(.continueLabel), action: submit)
-                .buttonStyle(StadeFilledButtonStyle())
-                .disabled(isDisabled || !PinRules.lengths.contains(pin.count))
-                .accessibilityIdentifier("pinContinue")
-        }
-        .frame(maxWidth: 340)
-        .onAppear { if model.scramblesPad { digits.shuffle() } }
-        .onDisappear { pin = "" }
-    }
-
-    private var dots: some View {
-        HStack(spacing: 10) {
-            ForEach(0..<max(pin.count, PinRules.lengths.lowerBound), id: \.self) { index in
-                Circle()
-                    .fill(index < pin.count ? palette.onBackground.color : palette.surfaceContainerHighest.color)
-                    .frame(width: 11, height: 11)
-            }
-        }
-        .frame(height: 16)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.strings(.digitsEntered, pin.count))
-    }
-
-    private var keys: some View {
-        Grid(horizontalSpacing: 20, verticalSpacing: 14) {
-            ForEach(0..<3, id: \.self) { row in
-                GridRow { ForEach(0..<3, id: \.self) { key(digits[row * 3 + $0]) } }
-            }
-            GridRow {
-                Color.clear.frame(width: size, height: size).accessibilityHidden(true)
-                key(digits[9])
-                Button { if !pin.isEmpty { pin.removeLast() } } label: {
-                    Image(systemName: "delete.left").font(.title2).frame(width: size, height: size).contentShape(Circle())
+        GeometryReader { area in
+            ScrollView {
+                VStack(spacing: 0) {
+                    if let title {
+                        Text(title)
+                            .typography(.titleLarge)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("pinTitle")
+                    } else {
+                        BrandMark(size: 72)
+                    }
+                    Text(subtitle)
+                        .typography(.bodyMedium)
+                        .foregroundStyle(palette.onSurfaceVariant.color)
+                        .frame(maxWidth: 360)
+                        .padding(.top, 6)
+                        .accessibilityIdentifier("pinSubtitle")
+                    indicator.frame(height: 24).padding(.top, 28)
+                    line.frame(minHeight: 20).padding(.top, 10)
+                    PinKeypad(
+                        canSubmit: canType && PinRules.lengths.contains(pin.count), onDigit: type, onErase: erase,
+                        onSubmit: submit, onCancel: onCancel
+                    )
+                    .padding(.top, 20)
+                    footer.padding(.top, 16)
                 }
-                .buttonStyle(StadePressStyle())
-                .accessibilityLabel(model.strings(.deleteDigit))
-                .accessibilityIdentifier("pinDelete")
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(24)
+                .frame(maxWidth: .infinity, minHeight: area.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .disabled(isDisabled)
-        .opacity(isDisabled ? 0.38 : 1)
+        .focusable()
+        .focused($takesKeys)
+        .focusEffectDisabled()
+        .onKeyPress(phases: .down, action: press)
+        .onAppear { takesKeys = true }
+        .onChange(of: error) { _, text in if let text { UIAccessibility.post(notification: .announcement, argument: text) } }
     }
 
-    private var size: CGFloat { min(keySize, 88) }
-
-    private func key(_ digit: Int) -> some View {
-        Button {
-            if pin.count < PinRules.lengths.upperBound { pin.append(String(digit)) }
-        } label: {
-            Text(String(digit))
-                .font(.title.weight(.medium))
-                .frame(width: size, height: size)
-                .background(palette.surfaceContainer.color, in: Circle())
-                .contentShape(Circle())
+    @ViewBuilder private var indicator: some View {
+        if isBusy {
+            Spinner().accessibilityHidden(false).accessibilityLabel(model.strings(.loading))
+        } else {
+            PinDots(count: pin.count, isWrong: error != nil)
         }
-        .buttonStyle(StadePressStyle())
-        .accessibilityIdentifier("digit-\(digit)")
+    }
+
+    @ViewBuilder private var line: some View {
+        if let text = status ?? error { ErrorText(text: text, style: .labelMedium) } else { Color.clear.frame(width: 1, height: 20) }
+    }
+
+    private var canType: Bool { isEnabled && !isBusy && error == nil }
+
+    private func type(_ digit: Int) {
+        if canType, pin.count < limit { pin.append(String(digit)) }
+    }
+
+    private func erase() {
+        if !isBusy, !pin.isEmpty { pin.removeLast() }
     }
 
     private func submit() {
-        let entered = pin
-        pin = ""
-        if model.scramblesPad { digits.shuffle() }
-        onSubmit(entered)
+        if canType, PinRules.lengths.contains(pin.count) { onSubmit() }
+    }
+
+    private func press(_ key: KeyPress) -> KeyPress.Result {
+        if key.key == .return {
+            submit()
+        } else if key.key == .delete || key.characters == "\u{7f}" {
+            erase()
+        } else if let digit = key.characters.first.flatMap({ $0.isASCII ? $0.wholeNumberValue : nil }) {
+            type(digit)
+        } else {
+            return .ignored
+        }
+        return .handled
     }
 }
 
-struct NewPinFlow: View {
+private struct PinDots: View {
+    private static let shown = 8
+
     @Environment(AppModel.self) private var model
-    @State private var first: String?
-    @State private var problem: TextKey?
-    let title: TextKey
-    let message: TextKey
-    var isDisabled = false
-    let onDone: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.stadePalette) private var palette
+    let count: Int
+    let isWrong: Bool
 
     var body: some View {
-        PinPad(
-            title: model.strings(first == nil ? title : .confirmPinTitle),
-            message: model.strings(first == nil ? message : .confirmPinBody),
-            problem: problem.map { model.strings($0) },
-            isDisabled: isDisabled
-        ) { pin in
-            problem = nil
-            guard let first else {
-                self.first = pin
-                return
+        let shakes = isWrong && !reduceMotion
+        return HStack(spacing: 10) {
+            ForEach(0..<min(max(count, PinRules.lengths.lowerBound), Self.shown), id: \.self) { index in
+                Circle().fill(color(isFilled: index < count)).frame(width: index < count ? 16 : 14, height: index < count ? 16 : 14)
             }
-            self.first = nil
-            if first == pin { onDone(pin) } else { problem = .pinMismatch }
+            if count > Self.shown { Text("+\(count - Self.shown)").typography(.labelMedium).foregroundStyle(color(isFilled: true)) }
         }
-        .onDisappear { first = nil }
+        .keyframeAnimator(initialValue: CGFloat.zero, trigger: isWrong) { view, offset in
+            view.offset(x: shakes ? offset : 0)
+        } keyframes: { _ in
+            LinearKeyframe(-12, duration: 0.055)
+            LinearKeyframe(12, duration: 0.055)
+            LinearKeyframe(-10, duration: 0.055)
+            LinearKeyframe(10, duration: 0.055)
+            LinearKeyframe(-6, duration: 0.055)
+            LinearKeyframe(6, duration: 0.055)
+            LinearKeyframe(0, duration: 0.09)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.strings(.digitsEntered, count))
+        .accessibilityIdentifier("pinDots")
+    }
+
+    private func color(isFilled: Bool) -> Color {
+        if isWrong { return palette.error.color }
+        return isFilled ? palette.primary.color : palette.outlineVariant.color
     }
 }
 
-struct ChangePinScreen: View {
-    enum Purpose {
-        case main
+private struct PinKeypad: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.stadePalette) private var palette
+    @ScaledMetric(relativeTo: .title) private var scaled: CGFloat = 72
+    @State private var digits = Array(1...9) + [0]
+    @State private var presses = 0
+    let canSubmit: Bool
+    let onDigit: (Int) -> Void
+    let onErase: () -> Void
+    let onSubmit: () -> Void
+    let onCancel: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ForEach(0..<3, id: \.self) { row in
+                HStack(spacing: 14) { ForEach(0..<3, id: \.self) { digit(digits[row * 3 + $0]) } }
+            }
+            HStack(spacing: 14) {
+                if canSubmit {
+                    key(tone: palette.primary, action: onSubmit) { Icon(.check).foregroundStyle(palette.onPrimary.color) }
+                        .accessibilityLabel(model.strings(.confirm))
+                        .accessibilityIdentifier("pinContinue")
+                } else if let onCancel {
+                    key(tone: palette.surfaceContainerHigh, action: onCancel) {
+                        Text(model.strings(.cancel)).typography(.labelLarge).lineLimit(1).minimumScaleFactor(0.4).padding(4)
+                    }
+                    .accessibilityIdentifier("pinCancel")
+                } else {
+                    Color.clear.frame(width: size, height: size).accessibilityHidden(true)
+                }
+                digit(digits[9])
+                key(tone: palette.surfaceContainerHigh, action: onErase) { Icon(.backspace) }
+                    .accessibilityLabel(model.strings(.deleteDigit))
+                    .accessibilityIdentifier("pinDelete")
+            }
+        }
+        .foregroundStyle(palette.onBackground.color)
+        .sensoryFeedback(.impact(weight: .light), trigger: presses)
+        .onAppear { if model.scramblesPad { digits.shuffle() } }
+    }
+
+    private var size: CGFloat { min(max(scaled, 64), 84) }
+
+    private func digit(_ value: Int) -> some View {
+        key(tone: palette.surfaceContainerHigh) { onDigit(value) } label: { Text(String(value)).typography(.headlineSmall) }
+            .accessibilityIdentifier("digit-\(value)")
+    }
+
+    private func key(tone: TonePair, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            presses += 1
+            action()
+        } label: {
+            label().frame(width: size, height: size).background(tone.color, in: Circle()).contentShape(Circle())
+        }
+        .buttonStyle(StadePressStyle())
+    }
+}
+
+struct PinSetupScreen: View {
+    enum Mode {
+        case create
+        case change
         case duress
     }
 
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var current: String?
-    @State private var problem: TextKey?
-    @State private var working = false
-    let purpose: Purpose
-
-    var body: some View {
-        ScrollView {
-            Group {
-                if current == nil {
-                    PinPad(
-                        title: model.strings(.currentPinTitle), message: model.strings(.currentPinBody),
-                        problem: problem.map { model.strings($0) }
-                    ) { pin in
-                        problem = nil
-                        current = pin
-                    }
-                } else {
-                    NewPinFlow(
-                        title: purpose == .main ? .newPinTitle : .setDuressTitle,
-                        message: purpose == .main ? .newPinBody : .duressBody,
-                        isDisabled: working, onDone: save
-                    )
-                }
-            }
-            .padding(24)
-            .frame(maxWidth: .infinity)
-        }
-        .navigationTitle(model.strings(purpose == .main ? .changePin : .duressPin))
-        .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { current = nil }
+    private enum Phase {
+        case current
+        case new
+        case confirm
     }
 
-    private func save(_ next: String) {
-        guard let current, !working else { return }
-        working = true
+    @Environment(AppModel.self) private var model
+    @State private var phase: Phase
+    @State private var current = ""
+    @State private var new = ""
+    @State private var confirmation = ""
+    @State private var problem: TextKey?
+    @State private var isBusy = false
+    let mode: Mode
+    var onCreated: (String) -> Void = { _ in }
+    let onClose: () -> Void
+
+    init(mode: Mode, onCreated: @escaping (String) -> Void = { _ in }, onClose: @escaping () -> Void) {
+        _phase = State(initialValue: mode == .create ? .new : .current)
+        self.mode = mode
+        self.onCreated = onCreated
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        PinScreen(
+            title: model.strings(title), subtitle: model.strings(subtitle), pin: entry, error: problem.map { model.strings($0) },
+            isBusy: isBusy, limit: phase == .confirm ? new.count : PinRules.lengths.upperBound, onCancel: onClose, onSubmit: submit
+        ) { EmptyView() }
+            .onChange(of: confirmation) { _, value in if phase == .confirm, !value.isEmpty, value.count == new.count { confirm() } }
+            .onDisappear {
+                current = ""
+                new = ""
+                confirmation = ""
+            }
+    }
+
+    private var entry: Binding<String> {
+        switch phase {
+        case .current: $current
+        case .new: $new
+        case .confirm: $confirmation
+        }
+    }
+
+    private var title: TextKey {
+        switch phase {
+        case .current: .currentPinTitle
+        case .new: mode == .duress ? .setDuressTitle : .newPinTitle
+        case .confirm: mode == .duress ? .confirmDuressTitle : .confirmPinTitle
+        }
+    }
+
+    private var subtitle: TextKey {
+        switch phase {
+        case .current: .currentPinBody
+        case .new: mode == .duress ? .setDuressBody : .newPinBody
+        case .confirm: .confirmPinBody
+        }
+    }
+
+    private func submit() {
+        switch phase {
+        case .current: phase = .new
+        case .new:
+            if mode == .duress, new == current { fail(.duressSameAsPin, back: .new) } else { phase = .confirm }
+        case .confirm: confirm()
+        }
+    }
+
+    private func confirm() {
+        guard problem == nil, !isBusy else { return }
+        guard confirmation == new else { return fail(.pinMismatch, back: .new) }
+        guard mode != .create else { return onCreated(new) }
+        isBusy = true
+        let mode = mode, current = current, new = new
         Task {
-            let purpose = purpose
             let result = await model.perform { node in
-                purpose == .main
-                    ? try await node.changePin(current: current, new: next)
-                    : try await node.setDuressPin(current: current, duress: next)
+                mode == .change ? try await node.changePin(current: current, new: new) : try await node.setDuressPin(current: current, duress: new)
             }
-            working = false
-            self.current = nil
+            isBusy = false
             switch result {
-            case .some(.none): dismiss()
-            case .some(.sameAsPin): problem = .duressSameAsPin
-            case .some(.wrongPin): problem = .pinWrong
+            case .some(.none): onClose()
+            case .some(.wrongPin): fail(.wrongCurrentPin, back: .current)
+            case .some(.sameAsPin): fail(.duressSameAsPin, back: .new)
             case .some(.lockedOut): model.lockNow()
-            case .some(.length): problem = .pinTooShort
-            case .some(.notDigits), .some(.unavailable), nil: problem = .operationFailed
+            case .some(.length), .some(.notDigits): fail(.pinTooShort, back: .new)
+            case .some(.unavailable), nil: fail(.storageFailed, back: .current)
             }
+        }
+    }
+
+    private func fail(_ text: TextKey, back: Phase) {
+        problem = text
+        Task {
+            try? await Task.sleep(for: .milliseconds(800))
+            confirmation = ""
+            if back != .confirm { new = "" }
+            if back == .current { current = "" }
+            phase = back
+            problem = nil
         }
     }
 }
