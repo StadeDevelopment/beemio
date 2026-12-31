@@ -14,6 +14,11 @@ def provenance(path):
     return dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line)
 
 
+def installers(binaries):
+    return sorted(p for p in binaries.rglob("*") if p.is_file() and p.suffix in (".deb", ".rpm", ".exe", ".msi")
+                  and "app" not in p.relative_to(binaries).parts[:-1])
+
+
 def main():
     beemio, core, report = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3])
     core_provenance = provenance(core / "target/kotlin-provenance.properties")
@@ -21,7 +26,7 @@ def main():
     library_sha256 = sha256((core / "target/release" / library_name).read_bytes())
     failures = [] if library_sha256 == core_provenance["library_sha256"] else ["built Core library differs from its provenance"]
     binaries = beemio / "composeApp/build/compose/binaries"
-    packages = sorted(p for p in binaries.rglob("*") if p.is_file() and p.suffix in (".deb", ".rpm", ".exe", ".msi"))
+    packages = installers(binaries)
     if not packages:
         failures.append("no packages")
     rows = [{"name": p.name, "bytes": p.stat().st_size, "sha256": sha256(p.read_bytes())} for p in packages]
